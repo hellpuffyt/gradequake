@@ -184,6 +184,20 @@ def test_a_letter_at_the_start_of_a_word_is_not_an_option():
     assert ("refusal-in-line",) in {f.cause for f in report.findings}
 
 
+@pytest.mark.parametrize("seed", range(5))
+def test_a_small_budget_reaches_transformations_that_fit_few_targets(seed):
+    """1,250 needs a target of at least 1000; most built-in targets are smaller."""
+
+    def no_separator(completion, target):
+        return "," not in completion and CORRECT[0].score(completion, target)
+
+    report = quake(
+        no_separator, contracts=LINE, kinds=["integer"], policies=["number-format"],
+        budget=100, seed=seed,
+    )  # fmt: skip
+    assert ("thousands-separator",) in {f.cause for f in report.findings}
+
+
 def test_hedges_are_tried_in_both_orders():
     planted = {i.name: i for i in PLANTED}
     for name, cause in (

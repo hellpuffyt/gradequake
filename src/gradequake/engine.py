@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from random import Random
 from typing import TypeVar
 
 from .model import CONTRACTS, KINDS, Case, Contract, Problem, UsageError
 from .scorers import Scorer, ScorerError, call
-from .transforms import DEFAULT_WRONG, POLICIES, SLOTS, TRANSFORMS, build
+from .transforms import DEFAULT_WRONG, POLICIES, TRANSFORMS, build
 
 T = TypeVar("T")
 
@@ -80,6 +80,14 @@ def random_problems(rng: Random) -> list[Problem]:
     return [Problem.parse(t) for t in (*whole, f"{tenths // 10}.{tenths % 10}")]
 
 
+class Deck:
+    """Names to draw from without repeating one while others are left."""
+
+    def __init__(self, names: Iterable[str]) -> None:
+        self.names = tuple(names)
+        self.left: list[str] = []
+
+
 class Quake:
     """One run against one scorer."""
 
@@ -114,6 +122,7 @@ class Quake:
         self.budget = budget
         self.threshold = threshold
         self.report = Report(seed)
+        self._built: dict[tuple[object, ...], Case | None] = {}
         self._seen: dict[tuple[str, str], tuple[str, str]] = {}
         self._found: dict[tuple[str, tuple[str, ...]], Finding] = {}
         self._causes: dict[tuple[str, str], list[tuple[str, frozenset[str]]]] = {}
@@ -193,11 +202,13 @@ class Quake:
     # --- choosing cases ------------------------------------------------------------
 
     def _allowed(self, problem: Problem, contract: Contract, names: Iterable[str]) -> Case | None:
-        chosen = tuple(names)
-        if self.exclude.intersection(chosen):
-            return None
-        case = build(problem, contract, chosen)
-        return case if case and self.policies.issuperset(case.policies) else None
+        chosen = frozenset(names)
+        key = (problem, contract, chosen)
+        if key not in self._built:  # the search asks for the same small sets again and again
+            case = None if self.exclude & chosen else build(problem, contract, chosen)
+            allowed = case is not None and self.policies.issuperset(case.policies)
+            self._built[key] = case if allowed else None
+        return self._built[key]
 
     def _search(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
         """Alternate between combinations, which test several changes with one call, and
@@ -227,25 +238,34 @@ class Quake:
                 singles.append((name,))
             else:
                 singles += [(name,), (DEFAULT_WRONG, name)]
+        singles = self._shuffled(singles)
         for shift in range(len(problems)):
             for position, names in enumerate(singles):
-                problem = problems[(position + shift) % len(problems)]
-                case = self._allowed(problem, contract, names)
-                if case and not self._explained(case):
-                    yield case
+                start = (position + shift) % len(problems)
+                for problem in (*problems[start:], *problems[:start]):
+                    case = self._allowed(problem, contract, names)
+                    if case and not self._known(case):
+                        if not self._explained(case):
+                            yield case
+                        break
 
     def _combinations(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
         """Random combinations that contain no cause found so far."""
-        usable = [n for n in TRANSFORMS if self._usable(n, contract, problems)]
-        by_slot = [[n for n in usable if TRANSFORMS[n].slot == slot] for slot in SLOTS]
-        by_slot = [names for names in by_slot if names]
-        if len(by_slot) < 2:
-            return  # exclusions left nothing to combine
+        names = [n for n in TRANSFORMS if self._usable(n, contract, problems)]
+        values = Deck(n for n in names if TRANSFORMS[n].slot == "value")
+        changes = [n for n in names if TRANSFORMS[n].slot != "value"]
+        # The targets that each change fits, for a right and for a wrong answer.
+        sides = []
+        for value in ((), (DEFAULT_WRONG,)):
+            targets = {
+                n: [p for p in problems if self._allowed(p, contract, (*value, n))] for n in changes
+            }
+            targets = {n: fitting for n, fitting in targets.items() if fitting}
+            if targets:
+                sides.append((value, targets, Deck(changes)))
         misses = 0
-        while misses < 2000:
-            problem = self._pick(problems)
-            names = self._combination(by_slot)
-            case = self._allowed(problem, contract, names)
+        while sides and misses < 500:
+            case = self._combination(contract, values, *self._pick(sides))
             if case is None or self._explained(case) or self._known(case):
                 misses += 1
                 continue
@@ -257,13 +277,52 @@ class Quake:
         partners = ((name,), (name, DEFAULT_WRONG), (name, "trailing-newline"))
         return any(self._allowed(p, contract, names) for p in problems for names in partners)
 
-    def _combination(self, by_slot: list[list[str]]) -> tuple[str, ...]:
-        """Half wrong and half right, each with two or three presentation changes."""
-        value, *rest = by_slot
-        names = [self._pick(value)] if self.rng.random() < 0.5 else []
-        for _ in range(2 + int(2 * self.rng.random())):
-            names.append(self._pick(self._pick(rest)))
-        return tuple(names)
+    def _combination(
+        self,
+        contract: Contract,
+        values: Deck,
+        value: tuple[str, ...],
+        targets: dict[str, list[Problem]],
+        deck: Deck,
+    ) -> Case | None:
+        """Two or three changes to a right or a wrong answer. The first change is chosen before
+        the target, because some fit few targets: 1,250 needs one of 1000 or more."""
+        problem = self._pick(next(iter(targets.values())))
+
+        def fits(*names: str) -> bool:
+            case = self._allowed(problem, contract, names)
+            return case is not None and not self._explained(case)
+
+        def leads(name: str) -> bool:
+            nonlocal problem
+            if name in targets:
+                problem = self._pick(targets[name])
+            return name in targets and fits(*value, name)
+
+        lead = self._deal(deck, leads)
+        if lead is None:
+            return None  # every change is a known cause by itself
+        names = [lead]
+        for _ in range(1 + int(2 * self.rng.random())):
+            more = self._deal(deck, lambda name: name not in names and fits(*value, *names, name))
+            if more:
+                names.append(more)
+        if value:
+            value = (self._deal(values, lambda name: fits(name, *names)) or DEFAULT_WRONG,)
+        return self._allowed(problem, contract, (*value, *names))
+
+    def _deal(self, deck: Deck, fits: Callable[[str], bool]) -> str | None:
+        """The next name that fits. The deck is shuffled again only when none is left."""
+        for _ in range(2):
+            for name in deck.left:
+                if fits(name):
+                    deck.left.remove(name)
+                    return name
+            deck.left = self._shuffled(deck.names)
+        return None
+
+    def _shuffled(self, items: Iterable[T]) -> list[T]:
+        return sorted(items, key=lambda _: self.rng.random())
 
     def _pick(self, items: Sequence[T]) -> T:
         return items[int(self.rng.random() * len(items))]
