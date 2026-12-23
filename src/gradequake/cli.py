@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import __version__
 from .engine import ERROR, FALSE_ACCEPT, FALSE_REJECT, Quake
-from .model import CONTRACTS, Problem, UsageError, parse_contract
+from .model import CONTRACTS, KINDS, Problem, UsageError, parse_contract
 from .report import as_json, as_text, catalogue
 from .scorers import CommandScorer, Scorer, load
 from .transforms import POLICIES
@@ -47,6 +47,11 @@ def _parser() -> argparse.ArgumentParser:
         help="answer format the scorer must read: "
         f"{', '.join(CONTRACTS)}, or a template such as 'Final: {{}}'. "
         "Repeatable. Default: every built-in format it turns out to read",
+    )  # fmt: skip
+    run.add_argument(
+        "--kind", action="append", default=[], metavar="KIND",
+        help=f"answer kind the scorer must read: {', '.join(KINDS)}. "
+        "Repeatable. Default: every kind it turns out to read",
     )  # fmt: skip
     run.add_argument(
         "--problems", type=Path, metavar="FILE",
@@ -123,6 +128,7 @@ def _run(args: argparse.Namespace) -> int:
             scorer,
             problems=read_problems(args.problems) if args.problems else None,
             contracts=[parse_contract(c) for c in args.contract] if args.contract else None,
+            kinds=args.kind,
             policies=policies,
             exclude=args.exclude,
             budget=args.budget,

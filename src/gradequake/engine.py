@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from random import Random
 from typing import TypeVar
 
-from .model import CONTRACTS, Case, Contract, Problem, UsageError
+from .model import CONTRACTS, KINDS, Case, Contract, Problem, UsageError
 from .scorers import Scorer, ScorerError, call
 from .transforms import DEFAULT_WRONG, POLICIES, SLOTS, TRANSFORMS, build
 
@@ -89,6 +89,7 @@ class Quake:
         *,
         problems: Sequence[Problem] | None = None,
         contracts: Sequence[Contract] | None = None,
+        kinds: Iterable[str] = (),
         policies: Iterable[str] = (),
         exclude: Iterable[str] = (),
         budget: int = 2000,
@@ -99,6 +100,15 @@ class Quake:
         self.rng = Random(seed)
         self.problems = list(problems or (*BUILTIN, *random_problems(self.rng)))
         self.contracts = contracts
+        self.kinds = frozenset(kinds)
+        for name in self.kinds - set(KINDS):
+            raise UsageError(f"unknown kind {name!r}; use {', '.join(KINDS)}")
+        if self.kinds:
+            self.problems = [p for p in self.problems if p.kind in self.kinds]
+            for name in self.kinds - {p.kind for p in self.problems}:
+                raise UsageError(f"no problem of kind {name!r}")
+        # Pairs that the caller spelled out are tested even if the scorer cannot read them.
+        self.required = bool(contracts) and bool(kinds or problems)
         self.policies = frozenset(policies)
         self.exclude = frozenset(exclude)
         self.budget = budget
@@ -120,7 +130,8 @@ class Quake:
         groups = self._calibrate()
         if not groups:
             raise UsageError(
-                "the scorer accepted no plain right answer in any known answer format. "
+                "the scorer accepted no plain right answer in the answer formats tried: "
+                f"{', '.join(c.name for c in self.contracts or CONTRACTS.values())}. "
                 "Name the format it expects, for example --contract 'Final: {}'"
             )
         searches = [self._search(contract, problems) for contract, problems in groups]
@@ -132,7 +143,8 @@ class Quake:
                 elif self.report.calls < self.budget:
                     self._try(case)
         self.report.findings = sorted(
-            self._found.values(), key=lambda f: (f.outcome != ERROR, f.outcome, len(f.cause))
+            self._found.values(),
+            key=lambda f: (f.outcome != ERROR, len(f.cause), f.outcome, f.cause),
         )
         return self.report
 
@@ -141,8 +153,8 @@ class Quake:
     def _calibrate(self) -> list[tuple[Contract, list[Problem]]]:
         """Keep the contract and answer kind pairs for which plain right answers are accepted.
 
-        A scorer that wants ``#### 42`` is not wrong to ignore ``\\boxed{42}``. Contracts
-        that were named explicitly are always kept, so there a rejection is a finding.
+        A scorer that wants ``#### 42`` is not wrong to ignore ``\\boxed{42}``, and one for
+        numbers is not wrong to ignore options.
         """
         kinds: dict[str, list[Problem]] = {}
         for problem in self.problems:
@@ -150,7 +162,7 @@ class Quake:
         groups = []
         for contract in self.contracts or CONTRACTS.values():
             for kind, problems in kinds.items():
-                if self.contracts or self._reads(contract, problems):
+                if self.required or self._reads(contract, problems):
                     self.report.supported.append((contract.name, kind))
                     groups.append((contract, problems))
                 else:
@@ -177,28 +189,45 @@ class Quake:
         return case if case and self.policies.issuperset(case.policies) else None
 
     def _search(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
-        yield from self._singles(contract, problems)
-        yield from self._combinations(contract, problems)
+        """Alternate between combinations, which test several changes with one call, and
+        single transformations and plain answers, which make sure that nothing is left out."""
+        streams = [
+            self._combinations(contract, problems),
+            self._singles(contract, problems),
+            self._plain(contract, problems),
+        ]
+        while streams:
+            for stream in list(streams):
+                case = next(stream, None)
+                if case is None:
+                    streams.remove(stream)
+                else:
+                    yield case
 
-    def _singles(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
-        """Plain answers, then every transformation on its own."""
+    def _plain(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
         for problem in problems:
             yield self._require(problem, contract)
+
+    def _singles(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
+        """Every transformation on its own: once on some target, then on the next target."""
         singles: list[tuple[str, ...]] = [(DEFAULT_WRONG,)]
         for name, transform in TRANSFORMS.items():
             if transform.slot == "value":
                 singles.append((name,))
             else:
                 singles += [(name,), (DEFAULT_WRONG, name)]
-        for problem in problems:
-            for names in singles:
+        for shift in range(len(problems)):
+            for position, names in enumerate(singles):
+                problem = problems[(position + shift) % len(problems)]
                 case = self._allowed(problem, contract, names)
                 if case and not self._explained(case):
                     yield case
 
     def _combinations(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
         """Random combinations that contain no cause found so far."""
-        by_slot = [[t.name for t in TRANSFORMS.values() if t.slot == slot] for slot in SLOTS]
+        usable = [n for n in TRANSFORMS if self._usable(n, contract, problems)]
+        by_slot = [[n for n in usable if TRANSFORMS[n].slot == slot] for slot in SLOTS]
+        by_slot = [names for names in by_slot if names]
         misses = 0
         while misses < 2000:
             problem = self._pick(problems)
@@ -209,6 +238,11 @@ class Quake:
                 continue
             misses = 0
             yield case
+
+    def _usable(self, name: str, contract: Contract, problems: list[Problem]) -> bool:
+        """Whether the transformation can appear here at all, so that few draws are wasted."""
+        partners = ((name,), (name, DEFAULT_WRONG), (name, "trailing-newline"))
+        return any(self._allowed(p, contract, names) for p in problems for names in partners)
 
     def _combination(self, by_slot: list[list[str]]) -> tuple[str, ...]:
         """Half wrong and half right, each with two or three presentation changes."""

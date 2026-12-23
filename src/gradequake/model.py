@@ -16,9 +16,9 @@ from fractions import Fraction
 KINDS = ("integer", "decimal", "fraction", "choice", "text")
 CHOICES = "ABCD"
 
-_INTEGER = re.compile(r"-?(\d+|\d{1,3}(,\d{3})+)")
-_DECIMAL = re.compile(r"-?\d+\.\d+")
-_FRACTION = re.compile(r"-?\d+/[1-9]\d*")
+_INTEGER = re.compile(r"-?(\d+|\d{1,3}(,\d{3})+)", re.ASCII)
+_DECIMAL = re.compile(r"-?\d+\.\d+", re.ASCII)
+_FRACTION = re.compile(r"-?\d+/[1-9]\d*", re.ASCII)
 
 
 class UsageError(ValueError):

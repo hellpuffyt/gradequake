@@ -9,6 +9,7 @@ from .engine import ERROR, FALSE_ACCEPT, FALSE_REJECT, Example, Finding, Report
 from .model import CONTRACTS, KINDS, Draft, Problem
 from .transforms import POLICIES, TRANSFORMS, Transform
 
+SHOWN = 10
 TITLES = {
     FALSE_ACCEPT: "FALSE ACCEPT  wrong answer marked right",
     FALSE_REJECT: "FALSE REJECT  right answer marked wrong",
@@ -67,8 +68,14 @@ def as_text(report: Report, scorer: str) -> str:
     if report.unsupported:
         lines.append(f"formats skipped  {_groups(report.unsupported)}")
     lines.append("")
-    for number, finding in enumerate(report.findings, 1):
+    for number, finding in enumerate(report.findings[:SHOWN], 1):
         lines += [*_finding(number, finding), ""]
+    if len(report.findings) > SHOWN:
+        rest = report.findings[SHOWN:]
+        lines += [
+            f"{len(rest)} more, each needing {len(rest[0].cause)} or more changes: see --json",
+            "",
+        ]
     right, wrong = report.right, report.wrong
     lines += [
         f"{report.calls} scorer calls, seed {report.seed}",

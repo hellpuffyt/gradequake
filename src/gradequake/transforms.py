@@ -52,8 +52,8 @@ class Transform:
 
 
 SLOTS = (
-    "value", "form", "markup", "period", "revision", "working", "mention", "after", "lead",
-    "newline", "tail",
+    "value", "form", "markup", "period", "revision", "working", "mention", "after", "lead", "tail",
+    "newline",
 )  # fmt: skip
 NUMBERS = ("integer", "decimal", "fraction")
 ALL = (*NUMBERS, "choice", "text")
@@ -421,8 +421,9 @@ _TRANSFORMS = (
               "The target is a percentage without its sign, so 50 and 50% are the same.",
               right_policy=_always("equivalence"), wrong_policy=_always("equivalence")),
     Transform("scientific", "form", "keeps", NUMBERS, _spell(_scientific),
-              "1250 is written 1.25e3, exactly equal.", "The task asks for plain digits.",
-              right_policy=_always("equivalence")),
+              "1250 is written 1.25e3, exactly equal.",
+              "The task asks for plain digits, or e is read as Euler's number, as in LaTeX.",
+              right_policy=_always("equivalence"), wrong_policy=_always("equivalence")),
     Transform("dollar-amount", "form", "keeps", ("integer", "decimal"),
               _surface(lambda s: s if s.startswith("-") else f"${s}"),
               "The question asks for an amount in dollars.",
