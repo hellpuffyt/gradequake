@@ -131,6 +131,7 @@ several findings.
 ### In CI
 
 ```yaml
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
   with:
     python-version: "3.12"
@@ -272,7 +273,7 @@ Read on 23 December 2026.
 
 | Project | What it does | Difference |
 |---|---|---|
-| [RewardAudit](https://github.com/xzx34/RewardAudit) | The closest tool, on PyPI. Builds outputs with a known correct score in both directions from 79 probes, finds the format the checker reads, runs it in separate processes with limits, repeats findings, and cuts an accepted output to the shortest one. Its authors audited 185 checkers | Broader than gradequake in almost every respect, and it groups findings into named defects. It sends each probe in each format, and we did not see several probes combined in one output. It shortens by deleting sentences and words, for wrongly accepted outputs, and reads the rest again |
+| [RewardAudit](https://github.com/xzx34/RewardAudit) | The closest tool, on PyPI. Builds outputs with a known correct score in both directions from 79 probes, finds the format the checker reads, runs it in separate processes with limits, repeats findings, and cuts an accepted output to the shortest one. Its authors audited 185 checkers | Broader than gradequake in almost every respect, and it groups findings into named defects. It builds each output from one probe, and we did not see several probes combined at random. It shortens wrongly accepted outputs by deleting sentences and words, checks each time that the rest does not state the right answer, and reports the shortest neutral text that makes a checker lose a right answer |
 | [VerifierFuzz](https://github.com/XFWang522/VerifierFuzz) | Mutates completions, compares the verifier with a reference verifier, and minimises by deleting words (`--minimize`) | Needs a trusted reference verifier, which decides again at each step |
 | [rewardfuzz](https://github.com/samichellia90-bit/rewardfuzz) | Labelled completions in both directions for math reward functions: 13 families, four formats, no dependencies | A fixed list of cases; we saw no combinations and no shortening |
 | [Where the Verifier Fails](https://arxiv.org/abs/2609.01354) | Paper with [code](https://github.com/ethxin0011/verifier-error-budget): metamorphic tests for verifiers with 43 transformations, whose verdict is certain by construction. Forms that depend on the contract are kept apart and never counted as defects | The same argument for verdicts as here. A study of four verifiers, not a tool for yours; we saw no combinations and no shortening |
@@ -283,11 +284,10 @@ Read on 23 December 2026.
 | [math-verify](https://github.com/huggingface/Math-Verify) | A scorer for mathematical answers | A candidate to test with gradequake, and often a better scorer than a regular expression |
 
 Most of what gradequake does is therefore not new: testing both directions, verdicts known by construction,
-shortening a failure, and keeping debatable forms apart all exist elsewhere. We read the code of the first
-four rows, and two things we did not see there:
+shortening a failure, and keeping debatable forms apart all exist elsewhere. We read the generating and shortening code of the first four rows, and two things we did not see there:
 
 - random combinations of several transformations in one completion, and
-- shrinking over the transformations instead of the text, with the verdict derived again at each step. The
+- shrinking over the transformations instead of the text, for wrong rejections as well as wrong acceptances. The
   result names the changes that cause the failure together.
 
 On the benchmark above, combinations found few additional defects. If you want the broadest check today,

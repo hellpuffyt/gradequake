@@ -147,7 +147,7 @@ class Quake:
                 elif self.report.calls < self.budget:
                     self._try(case)
         tried_both = self.report.right.cases and self.report.wrong.cases
-        if not self._found and not tried_both:
+        if searches and not self._found and not tried_both:
             raise UsageError(
                 f"the budget of {self.budget} scorer calls ended before right and wrong answers "
                 f"were tested; {self.report.calls} calls went into finding the formats the scorer "
@@ -239,6 +239,8 @@ class Quake:
         usable = [n for n in TRANSFORMS if self._usable(n, contract, problems)]
         by_slot = [[n for n in usable if TRANSFORMS[n].slot == slot] for slot in SLOTS]
         by_slot = [names for names in by_slot if names]
+        if len(by_slot) < 2:
+            return  # exclusions left nothing to combine
         misses = 0
         while misses < 2000:
             problem = self._pick(problems)

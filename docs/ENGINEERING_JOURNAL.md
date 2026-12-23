@@ -34,7 +34,8 @@ three returned nothing, and that was taken as an answer. An empty result for a p
 what exists.
 
 After reading their code, two things remain that we did not see: random combinations of several
-transformations, and shrinking over transformations with the verdict derived again at each step. The
+transformations, and shrinking over transformations, in both directions, so that the result names the changes. Checking the
+verdict again while shortening is not a difference: RewardAudit and VerifierFuzz do that too. The
 benchmark says that the first adds little. The README now states this.
 
 ## The verdict comes first
@@ -117,6 +118,8 @@ docstrings, which nothing can detect.
 - **Half a hedge.** `7 or 15` was generated and `15 or 7` was not, so a last-number scorer passed
   `--policy hedge`. Both orders are generated now.
 - **Trusting return values.** A score of `10**400`, or an object whose `value` raises, crashed the run.
+- **Excluding too much.** With nearly every transformation excluded, the search crashed because nothing was
+  left to combine. It tests single changes now.
 
 ## Not done on purpose
 

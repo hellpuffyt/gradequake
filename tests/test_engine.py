@@ -16,6 +16,7 @@ from gradequake import (
     quake,
 )
 from gradequake.engine import BUILTIN
+from gradequake.transforms import TRANSFORMS
 
 LINE = [CONTRACTS["answer-line"]]
 INTEGERS = [Problem.parse(t) for t in ("7", "42", "-5", "0", "1250")]
@@ -148,6 +149,14 @@ def test_budget_limits_the_search():
 def test_a_budget_that_tests_nothing_is_refused(budget):
     with pytest.raises(UsageError, match="budget"):
         quake(CORRECT[0].score, budget=budget)
+
+
+def test_a_finished_search_with_one_side_excluded_is_not_a_budget_problem():
+    everything_but = [n for n in TRANSFORMS if n != "other-value"]
+    report = quake(CORRECT[0].score, contracts=LINE, kinds=["choice"], exclude=everything_but)
+    assert report.calls < 2000
+    assert report.wrong.cases
+    assert not report.findings
 
 
 def test_a_failing_scorer_is_not_called_a_format_problem():
