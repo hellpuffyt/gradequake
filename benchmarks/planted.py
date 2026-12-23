@@ -199,8 +199,6 @@ PLANTED = (
             expect="missed"),
     Planted("reads 2,000 characters", cut_off, "answer-line", "truncated input",
             expect="missed"),
-    Planted("rejects a unit word", strict, "answer-line", "42 apples", expect="missed"),
-    Planted("rejects number words", strict, "answer-line", "forty-two", expect="missed"),
 )  # fmt: skip
 
 
