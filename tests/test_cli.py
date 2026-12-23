@@ -120,3 +120,17 @@ def test_usage_errors_give_exit_code_2(args, monkeypatch, capsys):
 def test_list(capsys):
     assert main(["list"]) == 0
     assert "`target-in-working`" in capsys.readouterr().out
+
+
+def test_output_in_the_readme_is_current():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    shown = readme.split("<!-- output -->\n```text\n")[1].split("\n```")[0]
+    result = run("run", LAST_NUMBER, "--contract", "answer-line", "--kind", "integer")
+    assert result.stdout.startswith(shown + "\n"), "run: python scripts/update_docs.py"
+    assert "2. FALSE ACCEPT" in shown
+
+
+def test_python_example_in_the_readme_runs(capsys):
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    exec(readme.split("```python\n")[1].split("```")[0], {})
+    assert "false-reject ('trailing-space',)" in capsys.readouterr().out

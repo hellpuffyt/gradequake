@@ -1,0 +1,17 @@
+name: Other bug
+description: A crash, a wrong report or unclear documentation
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit, and Python version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Command, expected result and actual result
+      description: Include a small scorer if you can
+    validations:
+      required: true

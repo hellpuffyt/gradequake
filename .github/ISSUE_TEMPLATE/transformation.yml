@@ -1,0 +1,17 @@
+name: New transformation
+description: Another way of writing an answer, or of getting it wrong
+labels: [transformation]
+body:
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: Target, completion and verdict
+    validations:
+      required: true
+  - type: textarea
+    id: argument
+    attributes:
+      label: Why the verdict is certain, and when it is not
+    validations:
+      required: true

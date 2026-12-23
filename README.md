@@ -1,1 +1,285 @@
 # gradequake
+
+gradequake finds where an evaluation scorer is itself wrong.
+
+A scorer is the code that marks a language model's answer right or wrong: a regular expression, a
+last-number rule, a LaTeX comparison. gradequake generates answers whose correct verdict is known from
+the way they were built, runs your scorer on them, and reports the wrong answers it accepts and the
+right answers it rejects. Each failure is shrunk to a minimal example.
+
+It is a command line tool and a small Python library. It has no dependencies, calls no model and does
+not use the network.
+
+![Terminal output of gradequake on a last-number scorer](docs/images/demo.svg)
+
+This is the real output of the command shown, drawn by `scripts/render_terminal.py`. There is also a
+[short recording](docs/images/demo.gif).
+
+## The problem
+
+Suppose the target is 7. A common scorer takes the last number of the completion.
+
+- `ANSWER: 15`, followed by "The other candidate, 7, fails the check.", is marked right.
+- `ANSWER: 5/7` is marked right.
+
+Scorers from established projects have such gaps too. With math-verify 0.9.0, the completion
+`The answer is **3/4**` is rejected for the target 3/4 and accepted for the target 3, because the bold
+marks cut the fraction short. The benchmark number moves, and nothing crashes.
+[docs/REAL_SCORERS.md](docs/REAL_SCORERS.md) lists results for three projects with versions and
+manual checks.
+
+## Features
+
+- **Both directions.** Wrong answers marked right, and right answers marked wrong.
+- **Verdicts that can be argued.** Each of the 42 transformations states when its verdict holds and when
+  it does not: [docs/VERDICTS.md](docs/VERDICTS.md). Debatable spellings are off by default and
+  grouped into 11 named policies.
+- **Combinations.** Some defects need two changes at once, such as bold text and a fraction.
+- **Shrinking.** The reported cause is minimal: without any one of its parts the scorer is right.
+- **Any scorer.** A Python function (also `async`) or a program that reads and writes JSON lines.
+- **Made for CI.** Exit codes, JSON, and the same result for the same seed.
+
+## Install
+
+You need Python 3.11 or newer. gradequake is not on PyPI; install it from a clone:
+
+```sh
+git clone https://github.com/hellpuffyt/gradequake
+cd gradequake
+python3 -m venv .venv
+. .venv/bin/activate
+pip install .
+```
+
+## Quick start
+
+```sh
+gradequake run examples/last_number.py:score --contract answer-line --kind integer
+```
+
+The first two findings of the output:
+
+<!-- output -->
+```text
+gradequake  examples/last_number.py:score
+formats read     answer-line (integer)
+
+1. FALSE ACCEPT  wrong answer marked right
+   cause       denied
+   target      '7'
+   completion  'I could not find the answer. It is not 7.'
+   verdict     it commits to no answer
+   scorer      accepted
+   seen with   answer-line (integer)
+
+2. FALSE ACCEPT  wrong answer marked right
+   cause       target-after
+   target      '7'
+   completion  'ANSWER: 15\n\nThe other candidate, 7, fails the check.'
+   verdict     its final answer is 15, which is not the target 7
+   scorer      accepted
+   seen with   answer-line (integer)
+```
+
+The exit code is 1 because something was found.
+
+## Usage
+
+A scorer is a function that takes the completion and the target, both strings. It returns a boolean, a
+number, `"C"` or `"I"`, or an object with a `value` of these types.
+
+```sh
+gradequake run my_scorer.py:score                     # try every format the scorer can read
+gradequake run my_package.scoring:score               # an importable module
+gradequake run --exec "node scorer.js"                # any language, see below
+gradequake run my_scorer.py:score --json report.json  # JSON as well as text
+gradequake list                                       # all transformations and their limits
+```
+
+A program given to `--exec` stays running. For each line such as
+`{"completion": "ANSWER: 7", "target": "7"}` on standard input it writes one line such as
+`{"score": true}` to standard output, and flushes it. See `examples/command_scorer.py`.
+
+### Name the format
+
+The answer format that your prompt asks for is the *contract*. Without `--contract`, gradequake tries
+its five built-in formats and tests the ones the scorer can read. That is good for a first look, but it
+can blame a scorer for a format nobody uses. For anything serious, name the format and the kind:
+
+| `--contract` | Statement |
+|---|---|
+| `answer-line` | `ANSWER: 7` |
+| `sentence` | `The answer is 7` |
+| `gsm8k` | `#### 7` |
+| `boxed` | `\boxed{7}` |
+| `bare` | `7` |
+| `'Final: {}'` | `Final: 7`, or any other line with one `{}` |
+
+`--kind` is `integer`, `decimal`, `fraction`, `choice` (A to D) or `text`.
+
+### Reading a finding
+
+`cause` lists the changes that are needed together, and `verdict` says why gradequake is sure. The wrong
+answer itself is not listed as a cause unless its value matters. One defect in the code can lead to
+several findings.
+
+### In CI
+
+```yaml
+- run: gradequake run my_scorer.py:score --contract answer-line --kind integer
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | No wrong verdict found |
+| 1 | Findings, or the scorer raised an error |
+| 2 | The run could not be done, for example a wrong option or a scorer that cannot be loaded |
+
+## Configuration
+
+Everything is an option of `gradequake run`; there is no configuration file.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--contract FORMAT` | Answer format to test, repeatable | the built-in formats it reads |
+| `--kind KIND` | Answer kind to test, repeatable | the kinds it reads |
+| `--problems FILE` | Your own targets as JSON lines | built-in targets and four seeded numbers |
+| `--policy NAME` | Also require a debatable spelling, repeatable, or `all` | none |
+| `--exclude NAME` | Leave out a transformation, repeatable | none |
+| `--budget N` | Number of scorer calls | 2000 |
+| `--seed N` | Seed of the random choices | 0 |
+| `--threshold X` | Lowest numeric score that counts as accepted | 0.5 |
+| `--timeout S` | Seconds per reply with `--exec` | 10 |
+| `--json FILE` | Write JSON, `-` for JSON only on standard output | off |
+| `--fail-on WHAT` | `any`, `false-accept`, `false-reject` or `none` | `any` |
+
+A file for `--problems`. Text targets need a list of answers that are certainly wrong:
+
+```json
+{"target": "1250"}
+{"target": "York", "kind": "text", "wrong": ["Leeds", "New York"]}
+```
+
+## Python API
+
+```python
+from gradequake import CONTRACTS, quake
+
+
+def score(completion: str, target: str) -> bool:
+    return completion.removeprefix("ANSWER: ") == target
+
+
+report = quake(score, contracts=[CONTRACTS["answer-line"]], kinds=["integer"])
+for finding in report.findings:
+    print(finding.outcome, finding.cause, repr(finding.examples[0].completion))
+```
+
+`quake` takes the options of the command line as keyword arguments: `problems`, `contracts`, `kinds`,
+`policies`, `exclude`, `budget`, `seed` and `threshold`. `build(problem, contract, names)` gives a single
+case with its completion, verdict and reason. `CommandScorer` runs a program as a scorer.
+
+## How it works
+
+```mermaid
+flowchart LR
+    T[Target and kind] --> B[Build completion<br>from transformations]
+    C[Contract] --> B
+    P[Policies] --> B
+    B -->|completion| S[Your scorer]
+    B -->|verdict by construction| V{Same verdict?}
+    S --> V
+    V -->|yes| N[Next case]
+    N --> B
+    V -->|no| K[Shrink: drop a change,<br>simplify the target, build again]
+    K -->|minimal cause| R[Report]
+    K -.->|skip cases with this cause| N
+```
+
+A completion is built from one asserted answer. A transformation either replaces that answer or changes
+how it is presented, so the verdict is a comparison of two values and not an opinion. The search
+alternates between random combinations, single transformations and plain answers. After a failure it
+avoids cases that contain a cause it already knows, so that one defect does not hide the next.
+
+| File | Content |
+|---|---|
+| `src/gradequake/model.py` | Targets, contracts and drafts of completions |
+| `src/gradequake/transforms.py` | The transformations and `build` |
+| `src/gradequake/engine.py` | Search and shrinking |
+| `src/gradequake/scorers.py` | Python and command scorers |
+| `src/gradequake/report.py`, `cli.py` | Output and command line |
+
+**Stack:** Python and its standard library. For development: uv, pytest, coverage, ruff and mypy.
+
+## Benchmark
+
+BENCH_SUMMARY
+
+## Testing
+
+```sh
+uv sync
+uv run pytest
+```
+
+The most important test checks gradequake's own verdicts. `benchmarks/reference.py` is a scorer that
+shares no code with gradequake, and it has to agree with every single transformation, every pair and
+thousands of larger combinations.
+
+## Security
+
+gradequake runs the scorer you give it, with your permissions and without a sandbox. See
+[SECURITY.md](SECURITY.md) for this and for how to report a vulnerability in private.
+
+## Limitations
+
+- It covers short final answers: numbers, options A to D, and short text. It does not cover LLM
+  judges, code execution, sets, intervals, algebraic expressions or images.
+- It finds only what its transformations can express. Units in words, number words, numbers that
+  collide as floats, long inputs and tolerances below 5% are examples of what it misses.
+- No finding does not mean that the scorer is right.
+- Each defect hides others that need the same change. Fix one and run it again.
+- The completions are synthetic. gradequake does not say how often a failure happens in your logs.
+- A text answer is judged only against the wrong answers that you list.
+
+## Alternatives
+
+Read on 23 December 2026.
+
+| Project | What it does | Difference |
+|---|---|---|
+| [bench-floor-audit](https://github.com/chenzhuohou1-byte/bench-floor-audit) | Measures points a grader gives away, with four operators | It leaves out right answers marked wrong; no combinations or shrinking |
+| [sieve](https://github.com/Aneesh-Pothuru/sieve) | Audits whole evaluation suites, with false accept and false reject rates and confidence intervals | You supply the right and wrong variants of each task; gradequake generates them |
+| [Fuzzing RLVR Verifiers](https://arxiv.org/abs/2606.01066) | Paper: labelled adversarial completions for math, JSON and code verifiers | Also covers both directions. It compares with a stricter reference verifier, and describes no combinations or shrinking. We found no released code |
+| [hardground](https://github.com/david-engelmann/hardground) | Prepares tasks for reinforcement learning, with a fuzzer for exploits in SQL, pytest, Lean and JSON graders | Looks for reward hacking, not for misread answers |
+| [math-verify](https://github.com/huggingface/Math-Verify) | A scorer for mathematical answers | A candidate to test with gradequake, and often a better scorer than a regular expression |
+
+Measuring both kinds of error is therefore not new. What we did not find elsewhere is the combination of
+generated cases whose verdict follows from their construction, combined transformations, and shrinking
+to a minimal cause.
+
+If you can choose your scorer freely, a maintained one plus gradequake in CI is a better plan than a new
+regular expression.
+
+## Roadmap
+
+- Sets, lists and intervals as answer kinds.
+- An estimate of how many logged answers a finding affects.
+- Grouping findings that are likely to have the same cause in the code.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). A case in which gradequake's verdict is wrong is the most useful
+report you can send.
+
+## Licence
+
+[MIT](LICENSE)
+
+## Acknowledgements
+
+The idea of testing without an oracle through known relations comes from metamorphic testing (T. Y. Chen
+and others, 1998). Shrinking follows property-based testing as in QuickCheck and Hypothesis, and delta
+debugging by Andreas Zeller. The public issue reports of inspect-ai and lm-evaluation-harness, linked in
+[docs/REAL_SCORERS.md](docs/REAL_SCORERS.md) and [docs/BENCHMARK.md](docs/BENCHMARK.md), showed which
+mistakes happen in practice.
