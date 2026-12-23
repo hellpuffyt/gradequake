@@ -7,12 +7,13 @@ combining transformations help?
 uv run python benchmarks/run.py --seeds 5 --json benchmarks/results.json
 ```
 
-**These numbers were measured at commit `b8101af`.** After that the transformations `refusal-in-line` and
-`hedged-target-last` were added, which changes the random choices. They must be measured again before a release.
+The numbers below are from 23 December 2026, on an Apple M5 with 16 GB of memory, macOS 27.0.1 and Python
+3.11.4, with seeds 0 to 4 and at most 1,000 scorer calls per run. That is half of the default budget. The counts
+do not depend on the speed of the machine.
 
-The numbers below are from 23 December 2026, Python 3.11, seeds 0 to 4, at most 1,000 scorer calls per
-run. That is half of the default budget. The run took 264 seconds on a laptop that was busy with other
-work. `benchmarks/results.json` has the details.
+**The columns for the held-out mutants are older.** They were measured at commit `b8101af`, before the
+transformations `refusal-in-line` and `hedged-target-last` were added, and are being measured again.
+`benchmarks/results.json` is also from that commit until all parts are complete. `--part` runs one part.
 
 ## Methods compared
 
@@ -52,9 +53,9 @@ all seeds; the methods find different sets, so compare calls with care.
 | Method | Planted (26) | Calls | Mutants of `reference.py` (177) | Calls | Held-out mutants (75) | Calls |
 |---|---|---|---|---|---|---|
 | random values | 9 (+1) | 27 | 80 (+3) | 1 | 46 (+2) | 1 |
-| single transformations | 21 | 11 | 142 | 16 | 49 | 1 |
-| random combinations | 23 | 9 | 134 (+16) | 7 | 49 (+1) | 1 |
-| gradequake | 23 | 8 | 148 (+2) | 6 | 49 | 2 |
+| single transformations | 21 | 11 | 127 | 6 | 49 | 1 |
+| random combinations | 23 | 10 | 149 (+1) | 10 | 49 (+1) | 1 |
+| gradequake | 23 | 8 | 133 (+17) | 6 | 49 | 2 |
 
 **False alarms:** none in 100 runs on 5 correct scorers (20 seeds each, 2,000 calls).
 
@@ -62,13 +63,16 @@ all seeds; the methods find different sets, so compare calls with care.
 
 - Knowing the ways in which answers are written matters most: 9 planted defects with random values, 21 with
   single transformations.
-- Combinations add little in number: 2 planted defects of 26 and up to 8 mutants of 177. The two are "period
+- Combinations add little in number: 2 planted defects of 26 and 6 mutants of 177 for gradequake. The two are "period
   stripped before space" and "keeps carriage return", which show only when two changes meet. In exchange,
   the results on real scorers contain several such cases (see [REAL_SCORERS.md](REAL_SCORERS.md)).
 - On the held-out mutants, combinations add nothing over single transformations. One mutant was
   found by random combinations with some seeds and never by gradequake.
-- Compared with random combinations, gradequake is more reliable from seed to seed on the first set of
-  mutants and equal on the other two. Its other advantage, the minimal cause, is not measured here.
+- **Random combinations are more reliable than gradequake's search on the first set of mutants:** 149 against 133
+  with every seed. At commit `b8101af` it was the other way round, 134 against 148. The 15 mutants that made the
+  difference are all in the lines that read a thousands separator. That transformation is late in a fixed order,
+  and with 1,000 calls over 25 pairs of format and kind it is not always reached. The advantage that gradequake
+  keeps is the minimal cause, which is not measured here.
 
 ## What gradequake misses
 

@@ -279,20 +279,22 @@ case with its completion, verdict and reason. `CommandScorer` runs a program as 
 
 ## Benchmark
 
-**These numbers were measured at commit `b8101af`.** After that the transformations `refusal-in-line` and
-`hedged-target-last` were added, which changes the random choices. They must be measured again before a release.
+Measured on 23 December 2026 on an Apple M5 with 16 GB of memory, macOS 27.0.1 and Python 3.11.4. **The last
+column is older:** it is from commit `b8101af`, before two transformations were added, and is being measured again.
 
 Scorer defects found with all of five seeds, with at most 1,000 scorer calls each:
 
 | Method | Planted defects (26) | Mutants used while tuning (177) | Held-out mutants (75) |
 |---|---|---|---|
 | Random values in the right format | 9 | 80 | 46 |
-| Single transformations | 21 | 142 | 49 |
-| Random combinations | 23 | 134 | 49 |
-| gradequake | 23 | 148 | 49 |
+| Single transformations | 21 | 127 | 49 |
+| Random combinations | 23 | 149 | 49 |
+| gradequake | 23 | 133 | 49 |
 
 There were no false alarms in 100 runs on 5 correct scorers. Knowing how answers are written gives most of
-the gain. Combinations add a few defects, and none on the held-out set. The planted defects were chosen by
+the gain. Combinations add a few defects, and none on the held-out set.
+With 1,000 calls over all formats and kinds, plain random combinations are more reliable than gradequake's own
+search: gradequake found 17 more mutants with only some of the seeds. The planted defects were chosen by
 the author; the mutants were made by a program, and some of them cannot be found at all because they
 change nothing. Method, medians and misses are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
