@@ -7,6 +7,7 @@ method call is dropped, or one character of a string is deleted.
 
 import ast
 import copy
+from collections import Counter
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -72,9 +73,14 @@ def mutants(source: Path) -> Iterator[tuple[str, Callable[[str, str], bool]]]:
     for scope_node in ast.walk(tree):  # a change in a docstring is not a mutant
         if isinstance(scope_node, (ast.Module, ast.FunctionDef)) and ast.get_docstring(scope_node):
             scope_node.body = scope_node.body[1:]
+    programs: set[str] = set()
+    names: Counter[str] = Counter()
     for index, node in enumerate(_order(tree)):
         for new in variants(node):
             changed = ast.fix_missing_locations(Swap(index, new).visit(copy.deepcopy(tree)))
+            if ast.unparse(changed) in programs:
+                continue  # deleting any one of four # characters gives the same program
+            programs.add(ast.unparse(changed))
             scope: dict[str, Any] = {}
             try:
                 exec(compile(changed, "mutant", "exec"), scope)
@@ -82,4 +88,6 @@ def mutants(source: Path) -> Iterator[tuple[str, Callable[[str, str], bool]]]:
                 continue
             before = ast.unparse(node).splitlines()[0]
             after = ast.unparse(new).splitlines()[0]
-            yield f"line {getattr(node, 'lineno', 0)}: {before}  ->  {after}", scope["score"]
+            name = f"line {getattr(node, 'lineno', 0)}: {before}  ->  {after}"
+            names[name] += 1
+            yield f"{name} ({names[name]})" if names[name] > 1 else name, scope["score"]

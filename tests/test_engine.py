@@ -234,4 +234,4 @@ def test_bad_options(bad):
 def test_mutants_differ_from_the_original():
     programs = list(mutants(SECOND))
     assert len(programs) > 30
-    assert len({name for name, _ in programs}) > 30
+    assert len({name for name, _ in programs}) == len(programs)
