@@ -272,7 +272,9 @@ def _around(left: str, right: str) -> Callable[[Draft], Draft | None]:
 
 
 def _period(draft: Draft) -> Draft | None:
-    return draft.but(period=".") if draft.statement is None else None
+    if draft.statement is not None or draft.surface.endswith("."):
+        return None
+    return draft.but(period=".")
 
 
 def _working(draft: Draft) -> Draft | None:

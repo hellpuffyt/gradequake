@@ -1,5 +1,6 @@
 import json
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -82,7 +83,17 @@ def test_command_recovers_after_a_fault(tmp_path, fault, message):
         assert scorer("ok", "x") is True
 
 
+def test_command_with_extra_output_is_noticed(tmp_path):
+    with CommandScorer(command(tmp_path, "    print('true\\ntrue', flush=True)\n")) as scorer:
+        assert scorer("a", "b") is True
+        time.sleep(0.2)
+        with pytest.raises(ScorerError, match="more than one line"):
+            scorer("a", "b")
+
+
 def test_command_that_cannot_start():
+    with pytest.raises(UsageError, match="timeout"):
+        CommandScorer("true", timeout=0)
     with pytest.raises(UsageError):
         CommandScorer("  ")
     with pytest.raises(UsageError, match="cannot start"), CommandScorer("/no/such") as scorer:

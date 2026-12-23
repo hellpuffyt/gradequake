@@ -70,7 +70,10 @@ class Problem:
         pattern = {"integer": _INTEGER, "decimal": _DECIMAL, "fraction": _FRACTION}[kind]
         if not pattern.fullmatch(target):
             raise UsageError(f"target {target!r} is not written as {kind}")
-        return cls(target, kind, Fraction(target.replace(",", "")))
+        try:
+            return cls(target, kind, Fraction(target.replace(",", "")))
+        except ValueError as error:  # Python limits the number of digits it converts
+            raise UsageError(f"target of {len(target)} characters: {error}") from error
 
 
 @dataclass(frozen=True)

@@ -105,6 +105,8 @@ class CommandScorer:
         self.argv = shlex.split(command)
         if not self.argv:
             raise UsageError("the scorer command is empty")
+        if not timeout > 0:
+            raise UsageError("the timeout must be more than 0 seconds")
         self.timeout = timeout
         self._process: subprocess.Popen[str] | None = None
         self._lines: queue.Queue[str | None] = queue.Queue()
@@ -140,6 +142,9 @@ class CommandScorer:
     def __call__(self, completion: str, target: str) -> Any:
         process = self._process or self._start()
         assert process.stdin is not None
+        if not self._lines.empty() and self._lines.queue[0] is not None:
+            self.close()
+            raise ScorerError("the command wrote more than one line for a case")
         try:
             process.stdin.write(json.dumps({"completion": completion, "target": target}) + "\n")
             process.stdin.flush()

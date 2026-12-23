@@ -100,6 +100,8 @@ def test_combinations_without_a_meaning_are_refused():
     assert build(target, line, ["target-in-working"]) is None  # contradicts a right answer
     assert build(target, line, ["rejected-candidate", "other-value"]) is None
     assert build(target, line, ["empty", "working"]) is None
+    abbreviation = Problem.parse("U.S.", "text", ("U.K.",))
+    assert build(abbreviation, CONTRACTS["sentence"], ["period"]) is None
     with pytest.raises(UsageError):
         build(target, line, ["nonsense"])
 
@@ -146,6 +148,7 @@ def test_targets_are_recognised(target, kind):
         ("E", "choice", ()),
         ("42", "number", ()),
         ("\u0664\u0662", "integer", ()),
+        ("9" * 5000, None, ()),
     ],
 )
 def test_unclear_targets_are_refused(target, kind, wrong):
