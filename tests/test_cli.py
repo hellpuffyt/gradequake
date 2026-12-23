@@ -55,6 +55,22 @@ def test_json_file_and_text_together(tmp_path):
     assert json.loads(path.read_text())["findings"]
 
 
+def test_json_path_is_checked_before_the_run(tmp_path, capsys):
+    scorer = tmp_path / "called.py"
+    scorer.write_text(
+        "from pathlib import Path\n"
+        "def f(c, t):\n    Path(__file__).with_name('ran').touch()\n    return t in c\n"
+    )
+    assert main(["run", f"{scorer}:f", "--json", str(tmp_path / "none" / "r.json")]) == 2
+    assert main(["run", f"{scorer}:f", "--json", str(tmp_path)]) == 2
+    assert not (tmp_path / "ran").exists()
+
+
+def test_budget_that_tests_nothing_gives_exit_code_2(capsys):
+    assert main(["run", str(ROOT / GOOD), "--budget", "100"]) == 2
+    assert "budget" in capsys.readouterr().err
+
+
 def test_command_scorer_end_to_end():
     result = run("run", "--exec", f"{sys.executable} examples/command_scorer.py", "--budget", "300")
     assert result.returncode == 1

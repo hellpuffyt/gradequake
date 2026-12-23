@@ -158,6 +158,8 @@ def test_unclear_targets_are_refused(target, kind, wrong):
 
 def test_contract_templates():
     assert parse_contract("Final: {}").state("42") == "Final: 42"
+    assert parse_contract("{}") is CONTRACTS["bare"]
+    assert parse_contract(r"\boxed{{}}") is CONTRACTS["boxed"]
     assert parse_contract("boxed").state("42") == r"\boxed{42}"
     for bad in ("Final:", "{} or {}", "a\n{}"):
         with pytest.raises(UsageError):

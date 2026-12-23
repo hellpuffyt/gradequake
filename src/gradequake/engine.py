@@ -129,10 +129,14 @@ class Quake:
     def run(self) -> Report:
         groups = self._calibrate()
         if not groups:
+            errors = [detail for verdict, detail in self._seen.values() if verdict == ERROR]
+            if errors and len(errors) == len(self._seen):
+                raise UsageError(f"the scorer failed on every plain right answer: {errors[0]}")
+            hint = f" The scorer also raised errors, first: {errors[0]}" if errors else ""
             raise UsageError(
                 "the scorer accepted no plain right answer in the answer formats tried: "
                 f"{', '.join(c.name for c in self.contracts or CONTRACTS.values())}. "
-                "Name the format it expects, for example --contract 'Final: {}'"
+                f"Name the format it expects, for example --contract 'Final: {{}}'.{hint}"
             )
         searches = [self._search(contract, problems) for contract, problems in groups]
         while searches and self.report.calls < self.budget:
@@ -142,6 +146,13 @@ class Quake:
                     searches.remove(search)
                 elif self.report.calls < self.budget:
                     self._try(case)
+        tried_both = self.report.right.cases and self.report.wrong.cases
+        if not self._found and not tried_both:
+            raise UsageError(
+                f"the budget of {self.budget} scorer calls ended before right and wrong answers "
+                f"were tested; {self.report.calls} calls went into finding the formats the scorer "
+                "reads. Raise --budget, or name the format and the kind"
+            )
         self.report.findings = sorted(
             self._found.values(),
             key=lambda f: (f.outcome != ERROR, len(f.cause), f.outcome, f.cause),

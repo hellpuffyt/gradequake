@@ -103,8 +103,9 @@ CONTRACTS: Mapping[str, Contract] = {
 
 def parse_contract(text: str) -> Contract:
     """A built-in contract name, or a one-line template with a single ``{}``."""
-    if text in CONTRACTS:
-        return CONTRACTS[text]
+    for contract in CONTRACTS.values():
+        if text in (contract.name, contract.template):
+            return contract
     if text.count("{}") != 1 or "\n" in text:
         raise UsageError(
             f"unknown contract {text!r}: use {', '.join(CONTRACTS)}, "

@@ -16,6 +16,10 @@ spelling accepted. Every line below was repeated without gradequake by
 `examples/adapters/check_by_hand.py`, which calls the packages directly. For inspect-ai that is a real
 `eval()` with its mock model.
 
+The runs with gradequake were made at commit `b8101af`, before the transformations `refusal-in-line` for
+options and `hedged-target-last` (policy `hedge`) were added. The runs that include options (`answer_line`, `answer_word`, `answer_letter` and
+`hendrycks_math`) have to be repeated before a release.
+
 One cause in the code can give several findings. The number of findings is therefore not a number of
 bugs.
 

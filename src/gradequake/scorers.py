@@ -24,6 +24,12 @@ Scorer = Callable[[str, str], Any]
 _WORDS = {"C": True, "CORRECT": True, "I": False, "INCORRECT": False, "N": False, "NOANSWER": False}
 
 
+EXTRA_LINE = (
+    "the command wrote more than one line for a case, so its replies cannot be matched "
+    "to the questions; write exactly one JSON line per case to standard output"
+)
+
+
 class ScorerError(Exception):
     """The scorer raised, timed out or returned something that is not a score."""
 
@@ -54,14 +60,26 @@ def call(scorer: Scorer, completion: str, target: str, threshold: float) -> bool
     try:
         result = scorer(completion, target)
         if inspect.iscoroutine(result):
+            if _loop_is_running():
+                result.close()
+                raise UsageError(
+                    "an async scorer cannot be tested from a running event loop; "
+                    "call quake() in a thread: await asyncio.to_thread(quake, scorer)"
+                )
             result = asyncio.run(result)
-    except UsageError:
-        raise
-    except ScorerError:
+        return accepted(result, threshold)
+    except (UsageError, ScorerError):
         raise
     except (Exception, SystemExit) as error:
         raise ScorerError(f"{type(error).__name__}: {error}") from error
-    return accepted(result, threshold)
+
+
+def _loop_is_running() -> bool:
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return False
+    return True
 
 
 def load(spec: str) -> Scorer:
@@ -144,7 +162,7 @@ class CommandScorer:
         assert process.stdin is not None
         if not self._lines.empty() and self._lines.queue[0] is not None:
             self.close()
-            raise ScorerError("the command wrote more than one line for a case")
+            raise UsageError(EXTRA_LINE)
         try:
             process.stdin.write(json.dumps({"completion": completion, "target": target}) + "\n")
             process.stdin.flush()
@@ -176,5 +194,20 @@ class CommandScorer:
     def __enter__(self) -> CommandScorer:
         return self
 
-    def __exit__(self, *exc: object) -> None:
-        self.close()
+    def __exit__(self, kind: object, *exc: object) -> None:
+        try:
+            if kind is None:
+                self._finish()
+        finally:
+            self.close()
+
+    def _finish(self) -> None:
+        """End the input and read what is left. A late extra line means that replies and
+        questions did not match, so nothing that was measured can be trusted."""
+        if self._process is None or self._process.stdin is None:
+            return
+        with contextlib.suppress(OSError):
+            self._process.stdin.close()
+        with contextlib.suppress(queue.Empty):
+            if self._lines.get(timeout=self.timeout) is not None:
+                raise UsageError(EXTRA_LINE)

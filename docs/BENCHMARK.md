@@ -7,6 +7,9 @@ combining transformations help?
 uv run python benchmarks/run.py --seeds 5 --json benchmarks/results.json
 ```
 
+**These numbers were measured at commit `b8101af`.** After that the transformations `refusal-in-line` and
+`hedged-target-last` were added, which changes the random choices. They must be measured again before a release.
+
 The numbers below are from 23 December 2026, Python 3.11, seeds 0 to 4, at most 1,000 scorer calls per
 run. That is half of the default budget. The run took 264 seconds on a laptop that was busy with other
 work. `benchmarks/results.json` has the details.

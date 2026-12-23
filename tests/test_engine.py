@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from mutants import SECOND, mutants
 from planted import CORRECT, PLANTED
@@ -138,8 +140,62 @@ def test_unstable_scorer_is_marked():
 
 
 def test_budget_limits_the_search():
-    report = quake(CORRECT[0].score, budget=100)
-    assert 100 <= report.calls <= 125  # calibration is counted but always completes
+    report = quake(CORRECT[0].score, budget=300)
+    assert report.calls == 300
+
+
+@pytest.mark.parametrize("budget", [1, 100])
+def test_a_budget_that_tests_nothing_is_refused(budget):
+    with pytest.raises(UsageError, match="budget"):
+        quake(CORRECT[0].score, budget=budget)
+
+
+def test_a_failing_scorer_is_not_called_a_format_problem():
+    def broken(completion, target):
+        import no_such_module  # noqa: F401
+
+    with pytest.raises(UsageError, match=r"failed on every.*no_such_module"):
+        quake(broken)
+
+    def partly(completion, target):
+        if "boxed" in completion:
+            raise KeyError("first problem")
+        return False
+
+    with pytest.raises(UsageError, match=r"no plain right answer.*first problem"):
+        quake(partly)
+
+
+def test_a_letter_at_the_start_of_a_word_is_not_an_option():
+    def no_boundary(completion, target):
+        found = re.search(r"ANSWER:\s*([A-D])", completion)
+        return bool(found) and found[1] == target
+
+    report = quake(no_boundary, contracts=LINE, kinds=["choice"])
+    assert ("refusal-in-line",) in {f.cause for f in report.findings}
+
+
+def test_hedges_are_tried_in_both_orders():
+    planted = {i.name: i for i in PLANTED}
+    for name, cause in (
+        ("last number anywhere", ("hedged-target-last",)),
+        ("answer starts with target", ("hedged",)),
+    ):
+        item = planted[name]
+        report = quake(item.score, **{**options(item), "policies": ["hedge"]})
+        assert cause in {f.cause for f in report.findings}
+
+
+def test_answer_line_scorer_that_forbids_working():
+    """docs/VERDICTS.md tells the author of such a scorer to exclude these two."""
+
+    def whole(completion, target):
+        return bool(re.fullmatch(rf"\s*ANSWER:\s*{re.escape(target)}\s*", completion))
+
+    options = {"contracts": LINE, "problems": INTEGERS}
+    causes = {f.cause for f in quake(whole, **options).findings}
+    assert causes == {("working",), ("rejected-candidate",)}
+    assert not quake(whole, **options, exclude=["working", "rejected-candidate"]).findings
 
 
 @pytest.mark.parametrize(

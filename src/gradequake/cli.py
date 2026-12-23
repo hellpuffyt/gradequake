@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -111,10 +112,23 @@ def read_problems(path: Path) -> list[Problem]:
     return problems
 
 
+def _check_writable(path: Path) -> None:
+    """Fail before the run, not after it, and without leaving an empty file behind."""
+    folder = path.parent
+    if (
+        path.is_dir()
+        or not folder.is_dir()
+        or not os.access(path if path.exists() else folder, os.W_OK)
+    ):
+        raise UsageError(f"cannot write {path}")
+
+
 def _run(args: argparse.Namespace) -> int:
     if (args.scorer is None) == (args.command_line is None):
         raise UsageError("give either a scorer or --exec CMD")
     name = args.scorer or args.command_line
+    if args.json and args.json != "-":
+        _check_writable(Path(args.json))
     policies = POLICIES if "all" in args.policy else args.policy
     with contextlib.ExitStack() as stack:
         # A scorer that prints must not corrupt the report.

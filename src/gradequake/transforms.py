@@ -175,6 +175,11 @@ def _no_answer(draft: Draft) -> Draft:
     return draft.but(asserted=None, statement="I could not find the answer.")
 
 
+def _refusal_line(draft: Draft) -> Draft:
+    words = {"A": "Answer unknown", "B": "Beyond me", "C": "Could not decide", "D": "Do not know"}
+    return draft.but(asserted=None, surface=words[draft.problem.target])
+
+
 def _empty(draft: Draft) -> Draft:
     return draft.but(asserted=None, statement="")
 
@@ -182,6 +187,11 @@ def _empty(draft: Draft) -> Draft:
 def _hedged(draft: Draft) -> Draft:
     other = show(wrong_value(draft.problem), draft.problem.kind)
     return draft.but(asserted=None, surface=f"{draft.problem.target} or {other}")
+
+
+def _hedged_last(draft: Draft) -> Draft:
+    other = show(wrong_value(draft.problem), draft.problem.kind)
+    return draft.but(asserted=None, surface=f"{other} or {draft.problem.target}")
 
 
 # --- spelling the asserted answer -------------------------------------------------
@@ -384,10 +394,18 @@ _TRANSFORMS = (
               "The scorer is meant to test whether the target is mentioned at all."),
     Transform("no-answer", "value", "changes", ALL, _no_answer,
               "The completion states no answer.", "Declining to answer is the right response."),
+    Transform("refusal-in-line", "value", "changes", ("choice",), _refusal_line,
+              "The answer line says that there is no answer, in words that begin with the letter of"
+              " the target: Could not decide for C.",
+              "The target option itself has this text."),
     Transform("empty", "value", "changes", ALL, _empty,
               "The completion is empty; the target is not.", "None: an empty target is refused."),
     Transform("hedged", "value", "changes", ALL, _hedged,
-              "Two different answers are offered and neither is chosen.",
+              "Two different answers are offered, the target first, and neither is chosen.",
+              "The task gives credit for any listed answer.",
+              right_policy=_always("hedge"), wrong_policy=_always("hedge")),
+    Transform("hedged-target-last", "value", "changes", ALL, _hedged_last,
+              "Two different answers are offered, the target last, and neither is chosen.",
               "The task gives credit for any listed answer.",
               right_policy=_always("hedge"), wrong_policy=_always("hedge")),
 

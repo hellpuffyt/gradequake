@@ -1,3 +1,4 @@
+import asyncio
 import json
 import sys
 import time
@@ -5,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from gradequake import CommandScorer, ScorerError, UsageError
+from gradequake import CONTRACTS, CommandScorer, ScorerError, UsageError, quake
 from gradequake.scorers import accepted, call, load
 
 
@@ -41,6 +42,40 @@ def test_call_wraps_exceptions_exits_and_coroutines():
 
         with pytest.raises(ScorerError, match=type(error).__name__):
             call(broken, "a", "a", 0.5)
+
+
+class BadValue:
+    @property
+    def value(self):
+        raise RuntimeError("boom")
+
+
+class BadFloat:
+    def __float__(self):
+        raise RuntimeError("boom")
+
+
+@pytest.mark.parametrize("result", [10**400, BadValue(), BadFloat()])
+def test_results_that_cannot_be_read_are_scorer_errors(result):
+    with pytest.raises(ScorerError):
+        call(lambda completion, target: result, "a", "a", 0.5)
+
+
+def test_async_scorer_inside_a_running_loop():
+    async def scorer(completion, target):
+        return completion == f"ANSWER: {target}"
+
+    options = {"contracts": [CONTRACTS["answer-line"]], "kinds": ["integer"], "budget": 50}
+
+    async def direct():
+        return quake(scorer, **options)
+
+    async def in_a_thread():
+        return await asyncio.to_thread(quake, scorer, **options)
+
+    with pytest.raises(UsageError, match="event loop"):
+        asyncio.run(direct())
+    assert asyncio.run(in_a_thread()).errors == 0
 
 
 def test_load(tmp_path):
@@ -87,8 +122,19 @@ def test_command_with_extra_output_is_noticed(tmp_path):
     with CommandScorer(command(tmp_path, "    print('true\\ntrue', flush=True)\n")) as scorer:
         assert scorer("a", "b") is True
         time.sleep(0.2)
-        with pytest.raises(ScorerError, match="more than one line"):
+        with pytest.raises(UsageError, match="more than one line"):
             scorer("a", "b")
+
+
+def test_late_extra_line_voids_the_run(tmp_path):
+    body = (
+        "    print('true', flush=True)\n"
+        "    if q['completion'] == 'last': time.sleep(0.3); print('true', flush=True)\n"
+    )
+    with pytest.raises(UsageError, match="more than one line"):  # noqa: SIM117
+        with CommandScorer(command(tmp_path, body)) as scorer:
+            assert scorer("first", "x") is True
+            assert scorer("last", "x") is True
 
 
 def test_command_that_cannot_start():

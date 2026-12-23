@@ -32,11 +32,11 @@ manual checks.
 ## Features
 
 - **Both directions.** Wrong answers marked right, and right answers marked wrong.
-- **Verdicts that can be argued.** Each of the 42 transformations states when its verdict holds and when
+- **Verdicts that can be argued.** Each of the 44 transformations states when its verdict holds and when
   it does not: [docs/VERDICTS.md](docs/VERDICTS.md). Debatable spellings are off by default and
   grouped into 11 named policies.
 - **Combinations.** Some defects need two changes at once, such as bold text and a fraction.
-- **Shrinking.** The reported cause is minimal: without any one of its parts the scorer is right.
+- **Shrinking.** The reported cause is minimal: remove any one of its parts and this failure disappears.
 - **Any scorer.** A Python function (also `async`) or a program that reads and writes JSON lines.
 - **Made for CI.** Exit codes, JSON, and the same result for the same seed.
 
@@ -84,6 +84,9 @@ formats read     answer-line (integer)
 
 The exit code is 1 because something was found.
 
+An answer such as `ANSWER: 15 or 7` is not part of the default set, because some tasks give credit for it.
+If yours does not, add `--policy hedge`. This scorer then fails that check too.
+
 ## Usage
 
 A scorer is a function that takes the completion and the target, both strings. It returns a boolean, a
@@ -99,7 +102,8 @@ gradequake list                                       # all transformations and 
 
 A program given to `--exec` stays running. For each line such as
 `{"completion": "ANSWER: 7", "target": "7"}` on standard input it writes one line such as
-`{"score": true}` to standard output, and flushes it. See `examples/command_scorer.py`.
+`{"score": true}` to standard output, and flushes it. It should end when its input ends. If it writes more than
+one line for a case, the run is refused, because replies and questions no longer match. See `examples/command_scorer.py`.
 
 ### Name the format
 
@@ -127,6 +131,10 @@ several findings.
 ### In CI
 
 ```yaml
+- uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+  with:
+    python-version: "3.12"
+- run: pip install "git+https://github.com/hellpuffyt/gradequake@COMMIT" # a full commit hash
 - run: gradequake run my_scorer.py:score --contract answer-line --kind integer
 ```
 
@@ -214,6 +222,9 @@ avoids cases that contain a cause it already knows, so that one defect does not 
 
 ## Benchmark
 
+**These numbers were measured at commit `b8101af`.** After that the transformations `refusal-in-line` and
+`hedged-target-last` were added, which changes the random choices. They must be measured again before a release.
+
 Scorer defects found with all of five seeds, with at most 1,000 scorer calls each:
 
 | Method | Planted defects (26) | Mutants used while tuning (177) | Held-out mutants (75) |
@@ -261,15 +272,26 @@ Read on 23 December 2026.
 
 | Project | What it does | Difference |
 |---|---|---|
+| [RewardAudit](https://github.com/xzx34/RewardAudit) | The closest tool, on PyPI. Builds outputs with a known correct score in both directions from 79 probes, finds the format the checker reads, runs it in separate processes with limits, repeats findings, and cuts an accepted output to the shortest one. Its authors audited 185 checkers | Broader than gradequake in almost every respect, and it groups findings into named defects. It sends each probe in each format, and we did not see several probes combined in one output. It shortens by deleting sentences and words, for wrongly accepted outputs, and reads the rest again |
+| [VerifierFuzz](https://github.com/XFWang522/VerifierFuzz) | Mutates completions, compares the verifier with a reference verifier, and minimises by deleting words (`--minimize`) | Needs a trusted reference verifier, which decides again at each step |
+| [rewardfuzz](https://github.com/samichellia90-bit/rewardfuzz) | Labelled completions in both directions for math reward functions: 13 families, four formats, no dependencies | A fixed list of cases; we saw no combinations and no shortening |
+| [Where the Verifier Fails](https://arxiv.org/abs/2609.01354) | Paper with [code](https://github.com/ethxin0011/verifier-error-budget): metamorphic tests for verifiers with 43 transformations, whose verdict is certain by construction. Forms that depend on the contract are kept apart and never counted as defects | The same argument for verdicts as here. A study of four verifiers, not a tool for yours; we saw no combinations and no shortening |
 | [bench-floor-audit](https://github.com/chenzhuohou1-byte/bench-floor-audit) | Measures points a grader gives away, with four operators | It leaves out right answers marked wrong; no combinations or shrinking |
 | [sieve](https://github.com/Aneesh-Pothuru/sieve) | Audits whole evaluation suites, with false accept and false reject rates and confidence intervals | You supply the right and wrong variants of each task; gradequake generates them |
-| [Fuzzing RLVR Verifiers](https://arxiv.org/abs/2606.01066) | Paper: generated completions with a known correct label, for math, JSON and code verifiers | Closest in method, and covers both directions. It describes no combinations and no shrinking. The paper links no code, and searches on GitHub and PyPI found none |
+| [Fuzzing RLVR Verifiers](https://arxiv.org/abs/2606.01066) | Paper: generated completions with a known correct label, for math, JSON and code verifiers | Covers both directions. It describes no combinations and no shrinking. The paper links no code, and searches on GitHub and PyPI found none |
 | [hardground](https://github.com/david-engelmann/hardground) | Prepares tasks for reinforcement learning, with a fuzzer for exploits in SQL, pytest, Lean and JSON graders | Looks for reward hacking, not for misread answers |
 | [math-verify](https://github.com/huggingface/Math-Verify) | A scorer for mathematical answers | A candidate to test with gradequake, and often a better scorer than a regular expression |
 
-So neither measuring both kinds of error nor generating completions with a known label is new. What we did
-not find elsewhere is combining transformations, shrinking a failure to a minimal cause, and a written
-argument for each verdict that keeps debatable spellings apart.
+Most of what gradequake does is therefore not new: testing both directions, verdicts known by construction,
+shortening a failure, and keeping debatable forms apart all exist elsewhere. We read the code of the first
+four rows, and two things we did not see there:
+
+- random combinations of several transformations in one completion, and
+- shrinking over the transformations instead of the text, with the verdict derived again at each step. The
+  result names the changes that cause the failure together.
+
+On the benchmark above, combinations found few additional defects. If you want the broadest check today,
+start with RewardAudit. gradequake is the smaller tool, without dependencies, that names a minimal cause.
 
 If you can choose your scorer freely, a maintained one plus gradequake in CI is a better plan than a new
 regular expression.

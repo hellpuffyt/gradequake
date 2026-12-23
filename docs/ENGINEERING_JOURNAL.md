@@ -15,8 +15,27 @@ A second search before any code was written found two that the first had missed:
 
 So "it also finds right answers marked wrong" was no longer a claim of novelty, and neither was
 "generated answers with a known label". The words for composing or shrinking do not appear in the paper,
-and sieve reads its variants from a manifest. What remains is combining transformations, shrinking to a
-minimal cause, and the written argument for each verdict. The README says exactly that.
+and sieve reads its variants from a manifest. We concluded that combining, shrinking and the written argument for each verdict were new.
+
+**That conclusion was wrong.** A reviewer found four more, and all of them were public before this project
+began:
+
+- `RewardAudit` (November 2026) builds outputs with a known score in both directions, finds the answer
+  format, repeats findings and cuts them to the shortest accepted output. It is broader than gradequake and
+  has been run on 185 checkers.
+- `VerifierFuzz` (August 2026) mutates completions, compares with a reference verifier and minimises.
+- `rewardfuzz` (November 2026) has labelled completions in both directions.
+- *Where the Verifier Fails* (arXiv 2609.01354) applies metamorphic tests to verifiers, with verdicts certain by
+  construction, and keeps forms that depend on the contract apart. That is the argument of
+  [VERDICTS.md](VERDICTS.md), published earlier.
+
+The second search did ask GitHub for "rlvr verifier fuzz", "verifier fuzzing rl" and "reward verifier audit". All
+three returned nothing, and that was taken as an answer. An empty result for a phrase says little about
+what exists.
+
+After reading their code, two things remain that we did not see: random combinations of several
+transformations, and shrinking over transformations with the verdict derived again at each step. The
+benchmark says that the first adds little. The README now states this.
 
 ## The verdict comes first
 
@@ -87,7 +106,17 @@ docstrings, which nothing can detect.
 - **Arabic digits.** `\d` matches digits of other scripts, so a target in Arabic digits was read as a number.
   Targets must use ASCII digits now.
 - **A second reply line.** A command that printed two lines per case shifted all later replies by one.
-  This is reported as an error now.
+  The first fix looked for a waiting line before each question. With a delay of 3 ms the extra line
+  still arrived too late and caused false accepts. Now the run ends by closing the input and reading the rest,
+  and any extra line voids the whole run.
+
+- **Passing without testing.** With a small budget, finding the format used up all calls. The report said that
+  nothing was found, with exit code 0, after no test at all. This is a usage error now.
+- **Blaming the format for a crash.** A scorer with a missing import was reported as reading no known
+  format. The first error is shown now.
+- **Half a hedge.** `7 or 15` was generated and `15 or 7` was not, so a last-number scorer passed
+  `--policy hedge`. Both orders are generated now.
+- **Trusting return values.** A score of `10**400`, or an object whose `value` raises, crashed the run.
 
 ## Not done on purpose
 
@@ -99,7 +128,8 @@ docstrings, which nothing can detect.
 
 ## Evidence
 
-Output of the checks before the first release, on 23 December 2026. Python 3.11:
+Output of the checks at commit `b8101af`, on 23 December 2026. Later commits changed the code, so the full
+suite, the coverage and the benchmark have to be run again before a release. Python 3.11:
 
 ```text
 194 passed in 61.33s (0:01:01)

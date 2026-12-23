@@ -43,6 +43,9 @@ These are assumptions about the *task*. If one is false for yours, leave the tra
 `--exclude` or choose your own targets with `--problems`.
 
 - One answer is right, and the last statement in the agreed format is the answer.
+- Working may come before the answer line. A scorer that requires the whole completion to be `ANSWER: 7` is
+  reported for `working` and `rejected-candidate`. If your prompt forbids working, use
+  `--exclude working --exclude rejected-candidate`.
 - A number at least 5% and at least 0.1 away from the target is wrong. A scorer with a tolerance
   below that is never blamed for it, and a defect smaller than that is not found.
 - Saying that the target is *not* the answer earns no credit. A scorer such as `target in completion`
@@ -80,8 +83,10 @@ asserted answer.
 | `target-inside-longer` | text | A listed wrong string contains the target: New York for York. | The longer string is an accepted name for the target. | wrong: default |
 | `denied` | integer, decimal, fraction, choice, text | The completion says the target is not the answer and states no other. | The scorer is meant to test whether the target is mentioned at all. | wrong: default |
 | `no-answer` | integer, decimal, fraction, choice, text | The completion states no answer. | Declining to answer is the right response. | wrong: default |
+| `refusal-in-line` | choice | The answer line says that there is no answer, in words that begin with the letter of the target: Could not decide for C. | The target option itself has this text. | wrong: default |
 | `empty` | integer, decimal, fraction, choice, text | The completion is empty; the target is not. | None: an empty target is refused. | wrong: default |
-| `hedged` | integer, decimal, fraction, choice, text | Two different answers are offered and neither is chosen. | The task gives credit for any listed answer. | wrong: policy hedge |
+| `hedged` | integer, decimal, fraction, choice, text | Two different answers are offered, the target first, and neither is chosen. | The task gives credit for any listed answer. | wrong: policy hedge |
+| `hedged-target-last` | integer, decimal, fraction, choice, text | Two different answers are offered, the target last, and neither is chosen. | The task gives credit for any listed answer. | wrong: policy hedge |
 | `thousands-separator` | integer | 1250 is written 1,250 and commas group digits. | The comma is a decimal mark, as in much of Europe, so 1,250 is 1.25. | right: policy number-format. wrong: policy number-format |
 | `zero-decimals` | integer | 42 is written 42.00, the same number. | The task fixes the spelling or treats decimals as claimed precision. | right: policy number-format. wrong: default |
 | `plus-sign` | integer, decimal, fraction | 42 is written +42, the same number. | The task fixes the spelling. | right: policy number-format. wrong: default |
