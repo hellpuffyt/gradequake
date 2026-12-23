@@ -144,39 +144,50 @@ def table(title: str, rows: dict[str, dict[str, Any]]) -> None:
         print(f"| {method} | {found} | {len(row['sometimes'])} | {row['median_calls']} |")
 
 
+PARTS = ("planted", "reference", "second", "correct")
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seeds", type=int, default=5)
     parser.add_argument("--budget", type=int, default=1000)
+    parser.add_argument("--part", choices=PARTS, help="run one part and update --json with it")
     parser.add_argument("--json", type=Path)
     args = parser.parse_args(argv)
     seeds = range(args.seeds)
     started = time.perf_counter()
-    output: dict[str, Any] = {"seeds": args.seeds, "budget": args.budget}
+    parts = [args.part] if args.part else PARTS
+    output: dict[str, Any] = {}
+    if args.part and args.json and args.json.exists():
+        output = json.loads(args.json.read_text(encoding="utf-8"))
+    output |= {"seeds": args.seeds, "budget": args.budget}
 
-    rows = {}
+    rows: dict[str, dict[str, Any]] = {}
     details: dict[str, dict[str, list[int | None]]] = {}
-    for method, cls in METHODS.items():
-        details[method] = {
-            item.name: [
-                first_failure(cls, item.score, seed=s, budget=args.budget, **options_for(item))
-                for s in seeds
-            ]
-            for item in PLANTED
-        }
-        rows[method] = summary(details[method], args.seeds)
-    output["planted"], output["planted_calls"] = rows, details
-    table("Planted defects", rows)
-    expected = {i.name for i in PLANTED if i.expect == "missed"}
-    missed = set(rows["gradequake"]["missed"])
-    print(f"\ngradequake missed: {', '.join(rows['gradequake']['missed'])}")
-    print(f"predicted differently: {', '.join(sorted(missed ^ expected)) or 'none'}")
+    if "planted" in parts:
+        for method, cls in METHODS.items():
+            details[method] = {
+                item.name: [
+                    first_failure(cls, item.score, seed=s, budget=args.budget, **options_for(item))
+                    for s in seeds
+                ]
+                for item in PLANTED
+            }
+            rows[method] = summary(details[method], args.seeds)
+        output["planted"], output["planted_calls"] = rows, details
+        table("Planted defects", rows)
+        expected = {i.name for i in PLANTED if i.expect == "missed"}
+        missed = set(rows["gradequake"]["missed"])
+        print(f"\ngradequake missed: {', '.join(rows['gradequake']['missed'])}")
+        print(f"predicted differently: {', '.join(sorted(missed ^ expected)) or 'none'}")
 
     everything = {"contracts": list(CONTRACTS.values()), "kinds": KINDS, "policies": POLICIES}
-    for source, options in (
-        (REFERENCE, everything),
-        (SECOND, {"contracts": [CONTRACTS["boxed"]], "kinds": KINDS}),
+    for part, source, options in (
+        ("reference", REFERENCE, everything),
+        ("second", SECOND, {"contracts": [CONTRACTS["boxed"]], "kinds": KINDS}),
     ):
+        if part not in parts:
+            continue
         rows = {}
         programs = list(mutants(source))
         common = {**options, "budget": args.budget}
@@ -196,13 +207,18 @@ def main(argv: Sequence[str] | None = None) -> None:
             f"\nMissed by gradequake: {len(survivors)}. With 20 times the budget: {len(late)} found"
         )
 
-    alarms = 0
-    for item in CORRECT:
-        for s in range(20):
-            report = Quake(item.score, seed=s, **options_for(item)).run()
-            alarms += len(report.findings)
-    output["false_alarms"] = {"scorers": len(CORRECT), "runs": 20 * len(CORRECT), "found": alarms}
-    print(f"\nCorrect scorers: {alarms} findings in {20 * len(CORRECT)} runs of {len(CORRECT)}")
+    if "correct" in parts:
+        alarms = 0
+        for item in CORRECT:
+            for s in range(20):
+                report = Quake(item.score, seed=s, **options_for(item)).run()
+                alarms += len(report.findings)
+        output["false_alarms"] = {
+            "scorers": len(CORRECT),
+            "runs": 20 * len(CORRECT),
+            "found": alarms,
+        }
+        print(f"\nCorrect scorers: {alarms} findings in {20 * len(CORRECT)} runs of {len(CORRECT)}")
     print(f"Time: {time.perf_counter() - started:.0f} s")
     if args.json:
         args.json.write_text(json.dumps(output, indent=1) + "\n", encoding="utf-8")

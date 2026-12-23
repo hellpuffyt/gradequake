@@ -10,6 +10,17 @@ right answers it rejects. Each failure is shrunk to a minimal example.
 It is a command line tool and a small Python library. It has no dependencies, calls no model and does
 not use the network.
 
+**Read this first.** [RewardAudit](https://github.com/xzx34/RewardAudit) is the fuller tool for this job, and
+most of the ideas here exist there or in other earlier work. Which one to use:
+
+| Your situation | Use |
+|---|---|
+| You have a dataset and want the broadest audit of a checker or reward function, with named defects, limits on time and memory, and a report | RewardAudit |
+| You want a small check without dependencies or a dataset, for example in the CI of a repository with its own scorer | gradequake |
+| You want each failure reduced to the changes that cause it, such as "bold text and a fraction", also for right answers that are rejected | gradequake |
+
+[Alternatives](#alternatives) has the details and names more projects.
+
 ![Terminal output of gradequake on a last-number scorer](docs/images/demo.svg)
 
 This is the real output of the command shown, drawn by `scripts/render_terminal.py`. There is also a
@@ -283,15 +294,10 @@ Read on 23 December 2026.
 | [hardground](https://github.com/david-engelmann/hardground) | Prepares tasks for reinforcement learning, with a fuzzer for exploits in SQL, pytest, Lean and JSON graders | Looks for reward hacking, not for misread answers |
 | [math-verify](https://github.com/huggingface/Math-Verify) | A scorer for mathematical answers | A candidate to test with gradequake, and often a better scorer than a regular expression |
 
-Most of what gradequake does is therefore not new: testing both directions, verdicts known by construction,
-shortening a failure, and keeping debatable forms apart all exist elsewhere. We read the generating and shortening code of the first four rows, and two things we did not see there:
-
-- random combinations of several transformations in one completion, and
-- shrinking over the transformations instead of the text, for wrong rejections as well as wrong acceptances. The
-  result names the changes that cause the failure together.
-
-On the benchmark above, combinations found few additional defects. If you want the broadest check today,
-start with RewardAudit. gradequake is the smaller tool, without dependencies, that names a minimal cause.
+Testing both directions, verdicts known by construction, shortening a failure and keeping debatable forms
+apart all existed before gradequake. It differs in two details: it draws random combinations of changes, and
+it shrinks over the changes instead of the text, so the result names them. On the benchmark above,
+combinations found few additional defects.
 
 If you can choose your scorer freely, a maintained one plus gradequake in CI is a better plan than a new
 regular expression.

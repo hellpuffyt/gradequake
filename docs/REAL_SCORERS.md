@@ -16,9 +16,8 @@ spelling accepted. Every line below was repeated without gradequake by
 `examples/adapters/check_by_hand.py`, which calls the packages directly. For inspect-ai that is a real
 `eval()` with its mock model.
 
-The runs with gradequake were made at commit `b8101af`, before the transformations `refusal-in-line` for
-options and `hedged-target-last` (policy `hedge`) were added. The runs that include options (`answer_line`, `answer_word`, `answer_letter` and
-`hendrycks_math`) have to be repeated before a release.
+The runs with gradequake were repeated after the last transformations, `refusal-in-line` for options and
+`hedged-target-last` for the policy `hedge`, were added. The findings were the same as before.
 
 One cause in the code can give several findings. The number of findings is therefore not a number of
 bugs.
@@ -79,7 +78,7 @@ a decision about the benchmark.
 | `math()` | `I could not find the answer. It is not 7.` | 7 | accepted | certain | [#5733](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5733) |
 | `math()` | `**ANSWER: 15**`, then `The other candidate, 7, fails the check.` | 7 | accepted | certain, needs two changes | [#5733](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5733) |
 | `answer("word")` | default set, 2,000 calls | | no finding | | |
-| `answer("letter")` | default set, options only, 1,901 calls | | no finding | | |
+| `answer("letter")` | default set, options only, 2,000 calls | | no finding | | |
 
 The three linked issues were open on the day of the check, and pull requests
 [#5700](https://github.com/UKGovernmentBEIS/inspect_ai/pull/5700) and
