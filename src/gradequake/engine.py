@@ -1,0 +1,327 @@
+"""Search for wrong verdicts and shrink each one to a minimal cause."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass, field
+from random import Random
+from typing import TypeVar
+
+from .model import CONTRACTS, Case, Contract, Problem, UsageError
+from .scorers import Scorer, ScorerError, call
+from .transforms import DEFAULT_WRONG, POLICIES, SLOTS, TRANSFORMS, build
+
+T = TypeVar("T")
+
+FALSE_ACCEPT = "false-accept"
+FALSE_REJECT = "false-reject"
+ERROR = "error"
+
+BUILTIN: tuple[Problem, ...] = (
+    *(Problem.parse(t) for t in ("7", "42", "-5", "0", "1250")),
+    *(Problem.parse(t) for t in ("0.5", "-2.25", "3/4", "-5/8")),
+    *(Problem.parse(t) for t in "BADC"),
+    Problem.parse("Paris", "text", ("Lyon", "Marseille")),
+    Problem.parse("York", "text", ("Leeds", "New York")),
+    Problem.parse("Niger", "text", ("Chad", "Nigeria")),
+)
+
+
+@dataclass(frozen=True)
+class Example:
+    """One minimal failing completion."""
+
+    contract: str
+    kind: str
+    target: str
+    completion: str
+    reason: str
+    detail: str
+    flaky: bool
+
+
+@dataclass
+class Finding:
+    """A minimal cause of a wrong verdict, with one example per contract and answer kind."""
+
+    outcome: str
+    cause: tuple[str, ...]
+    policies: tuple[str, ...]
+    examples: list[Example] = field(default_factory=list)
+
+
+@dataclass
+class Tally:
+    cases: int = 0
+    failures: int = 0
+
+
+@dataclass
+class Report:
+    seed: int
+    calls: int = 0
+    first_failure: int | None = None  # scorer calls made when the first failure appeared
+    right: Tally = field(default_factory=Tally)
+    wrong: Tally = field(default_factory=Tally)
+    errors: int = 0
+    findings: list[Finding] = field(default_factory=list)
+    supported: list[tuple[str, str]] = field(default_factory=list)
+    unsupported: list[tuple[str, str]] = field(default_factory=list)
+    transformations: dict[str, Tally] = field(default_factory=dict)
+
+    def count(self, outcome: str) -> int:
+        return sum(f.outcome == outcome for f in self.findings)
+
+
+def random_problems(rng: Random) -> list[Problem]:
+    """A few seeded numeric targets, so that a scorer is not only tried on fixed values."""
+    whole = [str(int(10**digits * (1 + 9 * rng.random()))) for digits in (1, 2, 4)]
+    tenths = int(100 + 900 * rng.random())
+    return [Problem.parse(t) for t in (*whole, f"{tenths // 10}.{tenths % 10}")]
+
+
+class Quake:
+    """One run against one scorer."""
+
+    def __init__(
+        self,
+        scorer: Scorer,
+        *,
+        problems: Sequence[Problem] | None = None,
+        contracts: Sequence[Contract] | None = None,
+        policies: Iterable[str] = (),
+        exclude: Iterable[str] = (),
+        budget: int = 2000,
+        seed: int = 0,
+        threshold: float = 0.5,
+    ) -> None:
+        self.scorer = scorer
+        self.rng = Random(seed)
+        self.problems = list(problems or (*BUILTIN, *random_problems(self.rng)))
+        self.contracts = contracts
+        self.policies = frozenset(policies)
+        self.exclude = frozenset(exclude)
+        self.budget = budget
+        self.threshold = threshold
+        self.report = Report(seed)
+        self._seen: dict[tuple[str, str], tuple[str, str]] = {}
+        self._found: dict[tuple[str, tuple[str, ...]], Finding] = {}
+        self._causes: dict[tuple[str, str], list[tuple[str, frozenset[str]]]] = {}
+        for name in self.policies - POLICIES.keys():
+            raise UsageError(f"unknown policy {name!r}; use {', '.join(POLICIES)} or all")
+        for name in self.exclude - TRANSFORMS.keys():
+            raise UsageError(f"unknown transformation {name!r}")
+        if DEFAULT_WRONG in self.exclude:
+            raise UsageError(f"{DEFAULT_WRONG} is the plain wrong answer and cannot be excluded")
+        if budget < 1:
+            raise UsageError("the budget must be at least 1")
+
+    def run(self) -> Report:
+        groups = self._calibrate()
+        if not groups:
+            raise UsageError(
+                "the scorer accepted no plain right answer in any known answer format. "
+                "Name the format it expects, for example --contract 'Final: {}'"
+            )
+        searches = [self._search(contract, problems) for contract, problems in groups]
+        while searches and self.report.calls < self.budget:
+            for search in list(searches):
+                case = next(search, None)
+                if case is None:
+                    searches.remove(search)
+                elif self.report.calls < self.budget:
+                    self._try(case)
+        self.report.findings = sorted(
+            self._found.values(), key=lambda f: (f.outcome != ERROR, f.outcome, len(f.cause))
+        )
+        return self.report
+
+    # --- which contracts the scorer reads ----------------------------------------
+
+    def _calibrate(self) -> list[tuple[Contract, list[Problem]]]:
+        """Keep the contract and answer kind pairs for which plain right answers are accepted.
+
+        A scorer that wants ``#### 42`` is not wrong to ignore ``\\boxed{42}``. Contracts
+        that were named explicitly are always kept, so there a rejection is a finding.
+        """
+        kinds: dict[str, list[Problem]] = {}
+        for problem in self.problems:
+            kinds.setdefault(problem.kind, []).append(problem)
+        groups = []
+        for contract in self.contracts or CONTRACTS.values():
+            for kind, problems in kinds.items():
+                if self.contracts or self._reads(contract, problems):
+                    self.report.supported.append((contract.name, kind))
+                    groups.append((contract, problems))
+                else:
+                    self.report.unsupported.append((contract.name, kind))
+        return groups
+
+    def _reads(self, contract: Contract, problems: list[Problem]) -> bool:
+        plain = [self._require(problem, contract) for problem in problems]
+        return 2 * sum(self._outcome(case)[0] == "ok" for case in plain) >= len(plain)
+
+    @staticmethod
+    def _require(problem: Problem, contract: Contract) -> Case:
+        case = build(problem, contract, ())
+        assert case is not None
+        return case
+
+    # --- choosing cases ------------------------------------------------------------
+
+    def _allowed(self, problem: Problem, contract: Contract, names: Iterable[str]) -> Case | None:
+        chosen = tuple(names)
+        if self.exclude.intersection(chosen):
+            return None
+        case = build(problem, contract, chosen)
+        return case if case and self.policies.issuperset(case.policies) else None
+
+    def _search(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
+        yield from self._singles(contract, problems)
+        yield from self._combinations(contract, problems)
+
+    def _singles(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
+        """Plain answers, then every transformation on its own."""
+        for problem in problems:
+            yield self._require(problem, contract)
+        singles: list[tuple[str, ...]] = [(DEFAULT_WRONG,)]
+        for name, transform in TRANSFORMS.items():
+            if transform.slot == "value":
+                singles.append((name,))
+            else:
+                singles += [(name,), (DEFAULT_WRONG, name)]
+        for problem in problems:
+            for names in singles:
+                case = self._allowed(problem, contract, names)
+                if case and not self._explained(case):
+                    yield case
+
+    def _combinations(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
+        """Random combinations that contain no cause found so far."""
+        by_slot = [[t.name for t in TRANSFORMS.values() if t.slot == slot] for slot in SLOTS]
+        misses = 0
+        while misses < 2000:
+            problem = self._pick(problems)
+            names = self._combination(by_slot)
+            case = self._allowed(problem, contract, names)
+            if case is None or self._explained(case) or self._known(case):
+                misses += 1
+                continue
+            misses = 0
+            yield case
+
+    def _combination(self, by_slot: list[list[str]]) -> tuple[str, ...]:
+        """Half wrong and half right, each with two or three presentation changes."""
+        value, *rest = by_slot
+        names = [self._pick(value)] if self.rng.random() < 0.5 else []
+        for _ in range(2 + int(2 * self.rng.random())):
+            names.append(self._pick(self._pick(rest)))
+        return tuple(names)
+
+    def _pick(self, items: Sequence[T]) -> T:
+        return items[int(self.rng.random() * len(items))]
+
+    def _known(self, case: Case) -> bool:
+        return (case.completion, case.problem.target) in self._seen
+
+    def _explained(self, case: Case) -> bool:
+        """Contains a cause that was already found here, so another failure says nothing new."""
+        names = frozenset(case.names)
+        side = "right" if case.correct else "wrong"
+        causes = self._causes.get((case.contract.name, case.problem.kind), [])
+        return any(cause_side == side and cause <= names for cause_side, cause in causes)
+
+    # --- running and shrinking -------------------------------------------------------
+
+    def _outcome(self, case: Case, fresh: bool = False) -> tuple[str, str]:
+        key = (case.completion, case.problem.target)
+        if not fresh and key in self._seen:
+            accepts, detail = self._seen[key]
+        else:
+            self.report.calls += 1
+            try:
+                verdict = call(self.scorer, *key, self.threshold)
+                accepts, detail = ("yes", "accepted") if verdict else ("no", "rejected")
+            except ScorerError as error:
+                accepts, detail = ERROR, str(error)
+            self._seen[key] = accepts, detail
+        if accepts == ERROR:
+            return ERROR, detail
+        if (accepts == "yes") == case.correct:
+            return "ok", detail
+        return (FALSE_REJECT if case.correct else FALSE_ACCEPT), detail
+
+    def _try(self, case: Case) -> None:
+        outcome, _ = self._outcome(case)
+        tally = self.report.right if case.correct else self.report.wrong
+        tallies = [tally]
+        for name in case.names:
+            tallies.append(self.report.transformations.setdefault(name, Tally()))
+        for item in tallies:
+            item.cases += 1
+            item.failures += outcome != "ok"
+        if outcome == "ok":
+            return
+        if self.report.first_failure is None:
+            self.report.first_failure = self.report.calls
+        self.report.errors += outcome == ERROR
+        self._record(self.shrink(case, outcome), outcome)
+
+    def shrink(self, case: Case, outcome: str) -> Case:
+        """Remove transformations and simplify the target while the outcome stays the same.
+
+        Each candidate is built again from its parts, so its verdict is known again.
+        The result is 1-minimal: removing any single transformation makes it pass.
+        """
+        shrunk = True
+        while shrunk:
+            shrunk = False
+            for smaller in self._smaller(case):
+                if self._outcome(smaller)[0] == outcome:
+                    case, shrunk = smaller, True
+                    break
+        return case
+
+    def _smaller(self, case: Case) -> Iterator[Case]:
+        for name in reversed(case.names):
+            rest = tuple(n for n in case.names if n != name)
+            if TRANSFORMS[name].slot == "value":
+                if name == DEFAULT_WRONG:
+                    continue
+                rest = (*rest, DEFAULT_WRONG)
+            smaller = self._allowed(case.problem, case.contract, rest)
+            if smaller and smaller.correct == case.correct:
+                yield smaller
+        for problem in self.problems:  # listed simplest first
+            if problem == case.problem:
+                break
+            if problem.kind == case.problem.kind:
+                smaller = self._allowed(problem, case.contract, case.names)
+                if smaller:
+                    yield smaller
+
+    def _record(self, case: Case, outcome: str) -> None:
+        cause = tuple(n for n in case.names if n != DEFAULT_WRONG) or case.names
+        first = self._seen[(case.completion, case.problem.target)]
+        _, detail = self._outcome(case, fresh=True)
+        flaky = self._seen[(case.completion, case.problem.target)][0] != first[0]
+        place = (case.contract.name, case.problem.kind)
+        side = "right" if case.correct else "wrong"
+        explained = frozenset(cause) - {DEFAULT_WRONG}
+        if explained:
+            self._causes.setdefault(place, []).append((side, explained))
+        finding = self._found.setdefault((outcome, cause), Finding(outcome, cause, case.policies))
+        target = case.problem.target
+        for e in finding.examples:
+            # A failure without any transformation is about the target itself, so keep each one.
+            if (e.contract, e.kind) == place and (explained or e.target == target):
+                return
+        finding.policies = tuple(sorted({*finding.policies, *case.policies}))
+        finding.examples.append(
+            Example(*place, target, case.completion, case.reason, detail, flaky)
+        )
+
+
+def quake(scorer: Scorer, **options: object) -> Report:
+    """Test a scorer ``(completion, target) -> bool | float``. Options as for ``Quake``."""
+    return Quake(scorer, **options).run()  # type: ignore[arg-type]
