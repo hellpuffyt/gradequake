@@ -85,6 +85,14 @@ was made after looking at the mutants, a second correct scorer (`benchmarks/seco
 afterwards, and its mutants serve as a check on defects the search was not tuned on. The numbers are in
 [BENCHMARK.md](BENCHMARK.md).
 
+**That gain did not last.** Two transformations were added after a review. On the mutants of `reference.py`, the
+number found with every seed fell from 148 to 133, while random combinations rose from 134 to 149. The 15 lost
+mutants are all in the lines that read a thousands separator. Single transformations are tried in a fixed order,
+`thousands-separator` is near the end of it, and with 1,000 calls over 25 pairs of format and kind the search
+no longer gets there every time. So one transformation accounted for the whole lead. The search was not changed in
+response: it would have been tuned on these mutants a second time. A different starting point for each pair is the
+obvious next step and is listed in the roadmap.
+
 The same benchmark had two faults of its own. Two planted scorers, for unit words and number words, were
 correct under the default rules and are gone. And the first count of mutants included changes to
 docstrings, which nothing can detect.

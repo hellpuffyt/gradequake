@@ -139,6 +139,8 @@ avoids cases that contain a cause it already knows, so that one defect does not 
 - It finds only what its transformations can express. Units in words, number words, numbers that
   collide as floats, long inputs and tolerances below 5% are examples of what it misses.
 - No finding does not mean that the scorer is right.
+- With a small budget, transformations late in the list may not be tried for every format and kind. Name the
+  format and the kind, or raise `--budget`.
 - Each defect hides others that need the same change. Fix one and run it again.
 - The completions are synthetic. gradequake does not say how often a failure happens in your logs.
 - A text answer is judged only against the wrong answers that you list.
@@ -312,6 +314,8 @@ gradequake runs the scorer you give it, with your permissions and without a sand
 
 ## Roadmap
 
+- A different order of transformations for each format and kind, so that a small budget does not always cut off
+  the same ones.
 - Sets, lists and intervals as answer kinds.
 - An estimate of how many logged answers a finding affects.
 - Grouping findings that are likely to have the same cause in the code.
