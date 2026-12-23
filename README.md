@@ -24,7 +24,8 @@ Suppose the target is 7. A common scorer takes the last number of the completion
 
 Scorers from established projects have such gaps too. With math-verify 0.9.0, the completion
 `The answer is **3/4**` is rejected for the target 3/4 and accepted for the target 3, because the bold
-marks cut the fraction short. The benchmark number moves, and nothing crashes.
+marks cut the fraction short (known there as
+[pull request #103](https://github.com/huggingface/Math-Verify/pull/103)). The benchmark number moves, and nothing crashes.
 [docs/REAL_SCORERS.md](docs/REAL_SCORERS.md) lists results for three projects with versions and
 manual checks.
 
@@ -250,13 +251,13 @@ Read on 23 December 2026.
 |---|---|---|
 | [bench-floor-audit](https://github.com/chenzhuohou1-byte/bench-floor-audit) | Measures points a grader gives away, with four operators | It leaves out right answers marked wrong; no combinations or shrinking |
 | [sieve](https://github.com/Aneesh-Pothuru/sieve) | Audits whole evaluation suites, with false accept and false reject rates and confidence intervals | You supply the right and wrong variants of each task; gradequake generates them |
-| [Fuzzing RLVR Verifiers](https://arxiv.org/abs/2606.01066) | Paper: labelled adversarial completions for math, JSON and code verifiers | Also covers both directions. It compares with a stricter reference verifier, and describes no combinations or shrinking. We found no released code |
+| [Fuzzing RLVR Verifiers](https://arxiv.org/abs/2606.01066) | Paper: generated completions with a known correct label, for math, JSON and code verifiers | Closest in method, and covers both directions. It describes no combinations and no shrinking. The paper links no code, and searches on GitHub and PyPI found none |
 | [hardground](https://github.com/david-engelmann/hardground) | Prepares tasks for reinforcement learning, with a fuzzer for exploits in SQL, pytest, Lean and JSON graders | Looks for reward hacking, not for misread answers |
 | [math-verify](https://github.com/huggingface/Math-Verify) | A scorer for mathematical answers | A candidate to test with gradequake, and often a better scorer than a regular expression |
 
-Measuring both kinds of error is therefore not new. What we did not find elsewhere is the combination of
-generated cases whose verdict follows from their construction, combined transformations, and shrinking
-to a minimal cause.
+So neither measuring both kinds of error nor generating completions with a known label is new. What we did
+not find elsewhere is combining transformations, shrinking a failure to a minimal cause, and a written
+argument for each verdict that keeps debatable spellings apart.
 
 If you can choose your scorer freely, a maintained one plus gradequake in CI is a better plan than a new
 regular expression.

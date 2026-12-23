@@ -12,8 +12,9 @@ a ranking. None of the projects was contacted about them. No code of theirs is i
 
 "Certain" findings come from the default set: an answer that is wrong is marked right, or a right
 answer in the agreed format is marked wrong. "Policy" findings depend on whether you want the
-spelling accepted. Every line below was repeated by hand, by calling the package directly. For
-inspect-ai that was a real `eval()` with its mock model.
+spelling accepted. Every line below was repeated without gradequake by
+`examples/adapters/check_by_hand.py`, which calls the packages directly. For inspect-ai that is a real
+`eval()` with its mock model.
 
 One cause in the code can give several findings. The number of findings is therefore not a number of
 bugs.
@@ -33,12 +34,13 @@ bugs.
 | `I could not find the answer. It is not 7.` | 7 | accepted | certain |
 
 `parse("The answer is **3/4**")` returns `[3, '3/4**']`: the fraction is read as 3 when Markdown bold
-follows it. Bold final answers are common in model output, so of all results here this is the one most
-worth checking in your own logs. A keyword search of the project's issues for "markdown", "bold" and
-"asterisk" found no report about it. That is not proof that nobody knows.
+follows it. Bold final answers are common in model output, so look for this in your own logs. The problem is known: pull request
+[#103](https://github.com/huggingface/Math-Verify/pull/103), opened in November 2026 and not merged on the
+day of the check, describes the same mechanism and has tests with bold fractions. gradequake reached it
+without that knowledge.
 
-The last three rows come from the design of the default extraction, which looks for an expression
-anywhere if no anchored answer is found.
+The last three rows come from the design of the default extraction. The project describes it as going
+from the most concrete answer format to the most abstract, so a number anywhere is the last resort.
 
 ## lm-evaluation-harness 0.4.13
 
@@ -53,7 +55,9 @@ anywhere if no anchored answer is found.
 
 The strict pattern `#### (\-?[0-9\.\,]+)` takes the digits in front of the slash. GSM8K answers are
 whole numbers, so this matters only when a model gives a fraction. `flexible-extract` takes the last
-number by design; the rows show what that choice costs.
+number by design; the rows show what that choice costs. A separate
+[mutation study](https://github.com/EleutherAI/lm-evaluation-harness/issues/3957) of the project's gsm8k
+task found that its tests do not notice changes to this extraction.
 
 `hendrycks_math` was run with the format `The answer is ${}$`. With the policies `number-format` and
 `equivalence` it rejects nine spellings such as `$7.00$` and `$1,250$`. Whether it should accept them is
@@ -73,25 +77,31 @@ a decision about the benchmark.
 | `answer("word")` | default set, 2,000 calls | | no finding | | |
 | `answer("letter")` | default set, options only, 1,901 calls | | no finding | | |
 
-The three linked issues were open on the day of the check. They were read before gradequake was
-written, and they influenced the choice of transformations. So these rows show that known problems are
+The three linked issues were open on the day of the check, and pull requests
+[#5700](https://github.com/UKGovernmentBEIS/inspect_ai/pull/5700) and
+[#7509](https://github.com/UKGovernmentBEIS/inspect_ai/pull/7509) propose fixes. The issues were read before
+gradequake was written, and they influenced the choice of transformations. So these rows show that known problems are
 reproduced, not that they were discovered independently.
 
+The project's tracker has more reports about `math()` and `match(numeric=True)` than are linked here.
 `match(numeric=True)` documents that it matches at the end of the output, so the row with text after
 the answer line follows from its contract with the prompt.
 
 ## Repeat it
 
 ```sh
-python3 -m venv /tmp/mv && /tmp/mv/bin/pip install "math-verify[antlr4_13_2]==0.9.0" .
+python3 -m venv /tmp/mv
+/tmp/mv/bin/pip install "math-verify[antlr4_13_2]==0.9.0" .
+/tmp/mv/bin/python examples/adapters/check_by_hand.py
 /tmp/mv/bin/gradequake run examples/adapters/math_verify_scorer.py:score \
-    --contract sentence --kind integer --kind fraction --policy markup
+    --contract sentence --kind integer --kind decimal --kind fraction --policy markup
 ```
 
 The adapters for the other two projects name their functions at the top level. The runs above used:
 
 | Scorer | Options |
 |---|---|
+| `math_verify_scorer.py:score` | `--contract sentence --kind integer --kind decimal --kind fraction` |
 | `lm_eval_scorers.py:gsm8k_strict`, `:gsm8k_flexible` | `--contract gsm8k --kind integer` |
 | `lm_eval_scorers.py:hendrycks_math` | `--contract 'The answer is ${}$'` |
 | `inspect_scorers.py:match_numeric` | `--contract answer-line --kind integer` |

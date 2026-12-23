@@ -13,9 +13,10 @@ A second search before any code was written found two that the first had missed:
 - `sieve` reports false accepts and false rejects with confidence intervals, for variants that the user
   writes down.
 
-So "it also finds right answers marked wrong" was no longer a claim of novelty. The words for composing or
-shrinking do not appear in the paper, and sieve reads its variants from a manifest. What remains is
-generated cases with a verdict by construction, combinations, and shrinking. The README says exactly that.
+So "it also finds right answers marked wrong" was no longer a claim of novelty, and neither was
+"generated answers with a known label". The words for composing or shrinking do not appear in the paper,
+and sieve reads its variants from a manifest. What remains is combining transformations, shrinking to a
+minimal cause, and the written argument for each verdict. The README says exactly that.
 
 ## The verdict comes first
 
@@ -64,7 +65,15 @@ was made after looking at the mutants, a second correct scorer (`benchmarks/seco
 afterwards, and its mutants serve as a check on defects the search was not tuned on. The numbers are in
 [BENCHMARK.md](BENCHMARK.md).
 
+The same benchmark had two faults of its own. Two planted scorers, for unit words and number words, were
+correct under the default rules and are gone. And the first count of mutants included changes to
+docstrings, which nothing can detect.
+
 ## Mistakes worth remembering
+
+- **"Nobody has reported it."** A first draft said that no report existed about bold fractions in
+  math-verify, after a keyword search with the GitHub client. Reading the full list of issues and pull
+  requests turned up pull request #103 with the same cause. The document now links it.
 
 - **A planted defect that was none.** "Period stripped before space" was missed by all methods. The
   scorer was right: Python reads `7.` as 7. The plant was corrected to compare text.

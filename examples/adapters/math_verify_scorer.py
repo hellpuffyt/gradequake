@@ -1,4 +1,4 @@
-"""math-verify (Apache-2.0) as it is used in its README: parse both sides, then verify."""
+"""math-verify (Apache-2.0) with default settings: parse both sides, then verify."""
 
 from math_verify import parse, verify
 
