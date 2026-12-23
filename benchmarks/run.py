@@ -188,6 +188,13 @@ def main(argv: Sequence[str] | None = None) -> None:
             rows[method] = summary(calls, args.seeds)
         output[f"mutants of {source.name}"] = rows
         table(f"Mechanical mutants of {source.name}", rows)
+        survivors = {n: f for n, f in programs if n in rows["gradequake"]["missed"]}
+        rare = {**options, "budget": 20 * args.budget}
+        late = [n for n, f in survivors.items() if first_failure(Quake, f, seed=0, **rare)]
+        output[f"mutants of {source.name}"]["found with 20 times the budget"] = late
+        print(
+            f"\nMissed by gradequake: {len(survivors)}. With 20 times the budget: {len(late)} found"
+        )
 
     alarms = 0
     for item in CORRECT:

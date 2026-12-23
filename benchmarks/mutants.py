@@ -69,7 +69,9 @@ def _order(tree: ast.AST) -> list[ast.AST]:
 
 def mutants(source: Path) -> Iterator[tuple[str, Callable[[str, str], bool]]]:
     tree = ast.parse(source.read_text(encoding="utf-8"))
-    tree.body = tree.body[1:]  # the module docstring
+    for scope_node in ast.walk(tree):  # a change in a docstring is not a mutant
+        if isinstance(scope_node, (ast.Module, ast.FunctionDef)) and ast.get_docstring(scope_node):
+            scope_node.body = scope_node.body[1:]
     for index, node in enumerate(_order(tree)):
         for new in variants(node):
             changed = ast.fix_missing_locations(Swap(index, new).visit(copy.deepcopy(tree)))
