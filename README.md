@@ -214,7 +214,19 @@ avoids cases that contain a cause it already knows, so that one defect does not 
 
 ## Benchmark
 
-BENCH_SUMMARY
+Scorer defects found with all of five seeds, with at most 1,000 scorer calls each:
+
+| Method | Planted defects (26) | Mutants used while tuning (177) | Held-out mutants (75) |
+|---|---|---|---|
+| Random values in the right format | 9 | 80 | 46 |
+| Single transformations | 21 | 142 | 49 |
+| Random combinations | 23 | 134 | 49 |
+| gradequake | 23 | 148 | 49 |
+
+There were no false alarms in 100 runs on 5 correct scorers. Knowing how answers are written gives most of
+the gain. Combinations add a few defects, and none on the held-out set. The planted defects were chosen by
+the author; the mutants were made by a program, and some of them cannot be found at all because they
+change nothing. Method, medians and misses are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Testing
 

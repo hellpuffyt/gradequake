@@ -96,3 +96,62 @@ docstrings, which nothing can detect.
   a real log.
 - No timeout for Python callables. Stopping a thread safely is not possible in Python. `--exec` has one.
 - No configuration file and no list of accepted findings. `--exclude` is enough for now.
+
+## Evidence
+
+Output of the checks before the first release, on 23 December 2026. Python 3.11:
+
+```text
+194 passed in 61.33s (0:01:01)
+
+Name                           Stmts   Miss Branch BrPart  Cover
+----------------------------------------------------------------
+src/gradequake/__init__.py         6      0      0      0   100%
+src/gradequake/__main__.py         2      2      0      0     0%
+src/gradequake/cli.py             94      3     20      0    97%
+src/gradequake/engine.py         251      0    100      1    99%
+src/gradequake/model.py          117      0     46      0   100%
+src/gradequake/report.py          79      3     30      2    95%
+src/gradequake/scorers.py        138      5     36      1    97%
+src/gradequake/transforms.py     245      2     80      2    99%
+----------------------------------------------------------------
+TOTAL                            932     15    312      6    98%
+
+$ ruff check .
+All checks passed!
+$ mypy
+Success: no issues found in 21 source files
+$ gitleaks git --redact .
+no leaks found
+```
+
+Python 3.14: `194 passed in 21.30s`
+
+The first dependency check failed, on a development tool:
+
+```text
+Found 2 known vulnerabilities in 1 package
+Name   Version ID              Fix Versions
+pytest 8.4.2   PYSEC-2026-1845 9.0.3
+```
+
+pytest was raised to 9.2.0, and the other tools to their current versions. After that:
+`No known vulnerabilities found`.
+
+End of the benchmark output. The tables before it are in [BENCHMARK.md](BENCHMARK.md):
+
+```text
+Mechanical mutants of second.py
+
+| Method | Found with every seed | Found with some seeds | Median calls to first |
+|---|---|---|---|
+| random values | 46 of 75 | 2 | 1.0 |
+| single transformations | 49 of 75 | 0 | 1 |
+| random combinations | 49 of 75 | 1 | 1 |
+| gradequake | 49 of 75 | 0 | 2 |
+
+Missed by gradequake: 26. With 20 times the budget: 0 found
+
+Correct scorers: 0 findings in 100 runs of 5
+Time: 264 s
+```
