@@ -131,24 +131,23 @@ docstrings, which nothing can detect.
 
 ## Evidence
 
-Output of the checks at commit `b8101af`, on 23 December 2026. Later commits changed the code, so the full
-suite, the coverage and the benchmark have to be run again before a release. Python 3.11:
+Output of the checks on 23 December 2026, after the last change to the code. Python 3.11:
 
 ```text
-194 passed in 61.33s (0:01:01)
+210 passed in 60.60s (0:01:00)
 
 Name                           Stmts   Miss Branch BrPart  Cover
 ----------------------------------------------------------------
 src/gradequake/__init__.py         6      0      0      0   100%
 src/gradequake/__main__.py         2      2      0      0     0%
-src/gradequake/cli.py             94      3     20      0    97%
-src/gradequake/engine.py         251      0    100      1    99%
-src/gradequake/model.py          117      0     46      0   100%
+src/gradequake/cli.py            101      7     24      2    93%
+src/gradequake/engine.py         260      0    106      1    99%
+src/gradequake/model.py          118      0     48      0   100%
 src/gradequake/report.py          79      3     30      2    95%
-src/gradequake/scorers.py        138      5     36      1    97%
-src/gradequake/transforms.py     245      2     80      2    99%
+src/gradequake/scorers.py        157      4     44      1    98%
+src/gradequake/transforms.py     251      2     80      2    99%
 ----------------------------------------------------------------
-TOTAL                            932     15    312      6    98%
+TOTAL                            974     18    332      8    98%
 
 $ ruff check .
 All checks passed!
@@ -158,7 +157,7 @@ $ gitleaks git --redact .
 no leaks found
 ```
 
-Python 3.14: `194 passed in 21.30s`
+Python 3.14: `210 passed in 21.04s`
 
 The first dependency check failed, on a development tool:
 
@@ -171,7 +170,7 @@ pytest 8.4.2   PYSEC-2026-1845 9.0.3
 pytest was raised to 9.2.0, and the other tools to their current versions. After that:
 `No known vulnerabilities found`.
 
-End of the benchmark output. The tables before it are in [BENCHMARK.md](BENCHMARK.md):
+End of the benchmark output at commit `b8101af`, to be measured again before a release. The tables before it are in [BENCHMARK.md](BENCHMARK.md):
 
 ```text
 Mechanical mutants of second.py
