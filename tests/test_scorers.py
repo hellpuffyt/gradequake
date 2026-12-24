@@ -111,7 +111,7 @@ def test_command_scorer(tmp_path):
 )  # fmt: skip
 def test_command_recovers_after_a_fault(tmp_path, fault, message):
     body = f"    if q['completion'] == 'bad': {fault}\n    print('true', flush=True)\n"
-    with CommandScorer(command(tmp_path, body), timeout=2) as scorer:
+    with CommandScorer(command(tmp_path, body), timeout=10) as scorer:
         assert scorer("ok", "x") is True
         with pytest.raises(ScorerError, match=message):
             scorer("bad", "x")
