@@ -16,8 +16,12 @@ spelling accepted. Every line below was repeated without gradequake by
 `examples/adapters/check_by_hand.py`, which calls the packages directly. For inspect-ai that is a real
 `eval()` with its mock model.
 
-The runs with gradequake were repeated after the last transformations, `refusal-in-line` for options and
-`hedged-target-last` for the policy `hedge`, were added. The findings were the same as before.
+**The search changed after these runs.** They were made at commit `1abe87a`; since then cases are drawn at random.
+math-verify was run again with the new search on 24 December 2026. It gave the 14 findings of before and one more
+without a policy. With the policy `markup` one combination of two changes was not found again and three
+others were new. The rows below for math-verify were repeated by hand with the same results. lm-evaluation-harness and
+inspect-ai were not run again; their rows do not depend on the search, because each one is checked by hand, but
+a new run may list other combinations.
 
 One cause in the code can give several findings. The number of findings is therefore not a number of
 bugs.

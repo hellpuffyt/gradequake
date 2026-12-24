@@ -118,9 +118,9 @@ flowchart LR
 ```
 
 A completion is built from one asserted answer. A transformation either replaces that answer or changes
-how it is presented, so the verdict is a comparison of two values and not an opinion. The search
-alternates between random combinations, single transformations and plain answers. After a failure it
-avoids cases that contain a cause it already knows, so that one defect does not hide the next.
+how it is presented, so the verdict is a comparison of two values and not an opinion. Cases are
+drawn at random, with zero to four changes each. After a failure, cases that contain a cause already known
+are left out, so that one defect does not hide the next.
 
 | File | Content |
 |---|---|
@@ -139,8 +139,8 @@ avoids cases that contain a cause it already knows, so that one defect does not 
 - It finds only what its transformations can express. Units in words, number words, numbers that
   collide as floats, long inputs and tolerances below 5% are examples of what it misses.
 - No finding does not mean that the scorer is right.
-- With a small budget, transformations late in the list may not be tried for every format and kind. Name the
-  format and the kind, or raise `--budget`.
+- Cases are drawn at random, so a small budget does not try every transformation for every format and kind.
+  Name the format and the kind, or raise `--budget`.
 - Each defect hides others that need the same change. Fix one and run it again.
 - The completions are synthetic. gradequake does not say how often a failure happens in your logs.
 - A text answer is judged only against the wrong answers that you list.
@@ -279,24 +279,25 @@ case with its completion, verdict and reason. `CommandScorer` runs a program as 
 
 ## Benchmark
 
-Measured on 23 December 2026 on an Apple M5 with 16 GB of memory, macOS 27.0.1 and Python 3.11.4. **The last
-column is older:** it is from commit `b8101af`, before two transformations were added, and is being measured again.
+**gradequake does not find more defects than plain random combinations of its own transformations.** It draws
+them that way itself. A search with an order of its own was built and measured; it did not beat random, so it was
+removed. What gradequake adds to random drawing is the minimal cause, and that is not measured here.
 
 Scorer defects found with all of five seeds, with at most 1,000 scorer calls each:
 
-| Method | Planted defects (26) | Mutants used while tuning (177) | Held-out mutants (75) |
+| Method | Planted defects (26) | Mutants used while tuning (178) | Held-out mutants (81) |
 |---|---|---|---|
-| Random values in the right format | 9 | 80 | 46 |
-| Single transformations | 21 | 127 | 49 |
-| Random combinations | 23 | 149 | 49 |
-| gradequake | 23 | 133 | 49 |
+| Random values in the right format | 9 | 80 | 51 |
+| Single transformations | 21 | 148 | 54 |
+| Random combinations | 23 | 149 | 54 |
+| gradequake | 23 | 149 | 54 |
+| Ordered search, removed | not measured | 149 | 54 |
 
 There were no false alarms in 100 runs on 5 correct scorers. Knowing how answers are written gives most of
-the gain. Combinations add a few defects, and none on the held-out set.
-With 1,000 calls over all formats and kinds, plain random combinations are more reliable than gradequake's own
-search: gradequake found 17 more mutants with only some of the seeds. The planted defects were chosen by
-the author; the mutants were made by a program, and some of them cannot be found at all because they
-change nothing. Method, medians and misses are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
+the gain; combining changes adds two planted defects and next to nothing on the mutants. The planted defects
+were chosen by the author; the mutants were made by a program, and some of them cannot be found at all because
+they change nothing. Measured on 24 December 2026 on an Apple M5 with 16 GB of memory, macOS 27.0.1 and Python
+3.11.4. Method, medians and misses are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Testing
 
@@ -316,8 +317,6 @@ gradequake runs the scorer you give it, with your permissions and without a sand
 
 ## Roadmap
 
-- A different order of transformations for each format and kind, so that a small budget does not always cut off
-  the same ones.
 - Sets, lists and intervals as answer kinds.
 - An estimate of how many logged answers a finding affects.
 - Grouping findings that are likely to have the same cause in the code.

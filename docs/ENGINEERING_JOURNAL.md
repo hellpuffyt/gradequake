@@ -89,13 +89,27 @@ afterwards, and its mutants serve as a check on defects the search was not tuned
 number found with every seed fell from 148 to 133, while random combinations rose from 134 to 149. The 15 lost
 mutants are all in the lines that read a thousands separator. Single transformations are tried in a fixed order,
 `thousands-separator` is near the end of it, and with 1,000 calls over 25 pairs of format and kind the search
-no longer gets there every time. So one transformation accounted for the whole lead. The search was not changed in
-response: it would have been tuned on these mutants a second time. A different starting point for each pair is the
-obvious next step and is listed in the roadmap.
+no longer gets there every time. So one transformation accounted for the whole lead.
 
-The same benchmark had two faults of its own. Two planted scorers, for unit words and number words, were
+**A better order was built, and then removed.** The next search chose a change first and then a target that it fits,
+and used every change once before any was repeated. It was developed on the mutants of `reference.py` only, with
+other seeds. It drew level with random combinations at 149 and needed fewer calls there. The plan had been fixed before the
+measurement: if the order does not beat random on the held-out mutants as well, random becomes the default. There
+it found 54 mutants, and random found 54 and one more with some seeds. So the order went.
+
+**Random with a small change was worse.** The first version of the new default skipped cases that it had already
+tried. That looks harmless, since a repeated case costs no scorer call. It fell to 134 mutants found with every
+seed. The formats take turns, and a repeat ends the turn for free, so a format with few different cases
+leaves its budget to the others. Skipping repeats took that away. It was noticed only because the assumption "this is
+the same as the baseline" was checked for every mutant and seed. The default now gives equal results for all of them.
+
+What remains is plain: gradequake does not find more defects than random combinations of its transformations. Its use is
+in the transformations with known verdicts and in the minimal cause.
+
+The same benchmark had three faults of its own. Two planted scorers, for unit words and number words, were
 correct under the default rules and are gone. And the first count of mutants included changes to
-docstrings, which nothing can detect.
+docstrings, which nothing can detect. The third was found last: mutants with the same description overwrote each
+other in the table, so 177 and 75 were counted instead of 178 and 81.
 
 ## Mistakes worth remembering
 
@@ -139,23 +153,24 @@ docstrings, which nothing can detect.
 
 ## Evidence
 
-Output of the checks on 23 December 2026, after the last change to the code. Python 3.11:
+Output of the checks on 24 December 2026, after the last change to the code. The four test files were run one
+after another, with 73, 81, 30 and 32 tests. Python 3.11:
 
 ```text
-210 passed in 60.60s (0:01:00)
+216 passed
 
 Name                           Stmts   Miss Branch BrPart  Cover
 ----------------------------------------------------------------
 src/gradequake/__init__.py         6      0      0      0   100%
 src/gradequake/__main__.py         2      2      0      0     0%
 src/gradequake/cli.py            101      7     24      2    93%
-src/gradequake/engine.py         260      0    106      1    99%
+src/gradequake/engine.py         229      0     88      1    99%
 src/gradequake/model.py          118      0     48      0   100%
 src/gradequake/report.py          79      3     30      2    95%
 src/gradequake/scorers.py        157      4     44      1    98%
 src/gradequake/transforms.py     251      2     80      2    99%
 ----------------------------------------------------------------
-TOTAL                            974     18    332      8    98%
+TOTAL                            943     18    314      8    98%
 
 $ ruff check .
 All checks passed!
@@ -165,7 +180,7 @@ $ gitleaks git --redact .
 no leaks found
 ```
 
-Python 3.14: `210 passed in 21.04s`
+Python 3.14: the same 216 tests passed.
 
 The first dependency check failed, on a development tool:
 
@@ -178,20 +193,20 @@ pytest 8.4.2   PYSEC-2026-1845 9.0.3
 pytest was raised to 9.2.0, and the other tools to their current versions. After that:
 `No known vulnerabilities found`.
 
-End of the benchmark output at commit `b8101af`, to be measured again before a release. The tables before it are in [BENCHMARK.md](BENCHMARK.md):
+End of the benchmark results, measured part by part at commit `d1d42de`. The other tables are in
+[BENCHMARK.md](BENCHMARK.md):
 
 ```text
 Mechanical mutants of second.py
 
 | Method | Found with every seed | Found with some seeds | Median calls to first |
 |---|---|---|---|
-| random values | 46 of 75 | 2 | 1.0 |
-| single transformations | 49 of 75 | 0 | 1 |
-| random combinations | 49 of 75 | 1 | 1 |
-| gradequake | 49 of 75 | 0 | 2 |
+| random values | 51 of 81 | 2 | 1 |
+| single transformations | 54 of 81 | 0 | 2 |
+| random combinations | 54 of 81 | 1 | 1 |
+| gradequake | 54 of 81 | 1 | 1 |
 
 Missed by gradequake: 26. With 20 times the budget: 0 found
 
 Correct scorers: 0 findings in 100 runs of 5
-Time: 264 s
 ```

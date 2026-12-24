@@ -32,7 +32,7 @@
    "total": 26,
    "found": 21,
    "sometimes": [],
-   "median_calls": 11,
+   "median_calls": 10,
    "missed": [
     "keeps carriage return",
     "tolerance of 1%",
@@ -45,7 +45,7 @@
    "total": 26,
    "found": 23,
    "sometimes": [],
-   "median_calls": 9,
+   "median_calls": 10,
    "missed": [
     "tolerance of 1%",
     "compares as float",
@@ -56,7 +56,7 @@
    "total": 26,
    "found": 23,
    "sometimes": [],
-   "median_calls": 8,
+   "median_calls": 10,
    "missed": [
     "tolerance of 1%",
     "compares as float",
@@ -251,32 +251,32 @@
   },
   "single transformations": {
    "first number anywhere": [
-    11,
-    11,
-    11,
-    11,
-    11
+    18,
+    13,
+    4,
+    5,
+    10
    ],
    "last number anywhere": [
+    18,
     11,
-    11,
-    11,
-    11,
-    11
+    4,
+    9,
+    16
    ],
    "falls back to the working": [
-    11,
-    11,
-    11,
-    11,
-    11
+    18,
+    14,
+    4,
+    15,
+    16
    ],
    "keeps trailing space": [
-    31,
-    31,
-    31,
-    31,
-    31
+    9,
+    12,
+    8,
+    26,
+    25
    ],
    "keeps carriage return": [
     null,
@@ -286,60 +286,60 @@
     null
    ],
    "target anywhere": [
-    9,
-    9,
-    9,
-    9,
-    9
+    7,
+    2,
+    2,
+    1,
+    3
    ],
    "target inside answer": [
-    9,
-    9,
-    9,
-    9,
-    9
+    7,
+    2,
+    2,
+    1,
+    3
    ],
    "answer starts with target": [
-    36,
-    36,
-    36,
-    36,
-    36
+    7,
+    6,
+    3,
+    1,
+    6
    ],
    "answer inside target": [
     8,
-    8,
-    8,
-    8,
+    14,
+    4,
+    3,
     8
    ],
    "decimals cut off": [
-    122,
-    122,
-    122,
-    122,
-    122
+    29,
+    22,
+    19,
+    1,
+    34
    ],
    "sign ignored": [
-    8,
-    8,
-    8,
-    8,
-    8
+    14,
+    26,
+    2,
+    13,
+    21
    ],
    "minus not captured": [
-    3,
-    3,
-    3,
-    3,
-    3
+    17,
+    6,
+    2,
+    2,
+    15
    ],
    "tolerance of 10%": [
-    122,
-    122,
-    122,
-    122,
-    122
+    29,
+    22,
+    19,
+    1,
+    34
    ],
    "tolerance of 1%": [
     null,
@@ -349,25 +349,25 @@
     null
    ],
    "zero treated as missing": [
-    4,
-    4,
-    4,
-    4,
-    4
+    33,
+    13,
+    5,
+    18,
+    25
    ],
    "stops at the comma": [
-    16,
-    16,
-    16,
-    16,
-    16
+    17,
+    7,
+    1,
+    3,
+    27
    ],
    "period kept": [
-    22,
-    22,
-    22,
-    22,
-    22
+    16,
+    21,
+    31,
+    35,
+    25
    ],
    "period stripped before space": [
     null,
@@ -377,46 +377,46 @@
     null
    ],
    "bold stripped before space": [
-    20,
-    20,
-    20,
-    20,
-    20
+    22,
+    15,
+    5,
+    15,
+    1
    ],
    "first marker wins": [
+    12,
+    20,
+    9,
     23,
-    23,
-    23,
-    23,
-    23
+    21
    ],
    "crash without a marker": [
-    11,
-    11,
-    11,
-    11,
-    11
+    8,
+    14,
+    4,
+    15,
+    8
    ],
    "first capital letter": [
-    7,
-    7,
-    7,
-    7,
-    7
+    10,
+    9,
+    1,
+    4,
+    8
    ],
    "last capital letter": [
+    10,
     7,
-    7,
-    7,
-    7,
-    7
+    1,
+    6,
+    13
    ],
    "text containment": [
-    5,
-    5,
-    5,
-    5,
-    5
+    20,
+    19,
+    10,
+    22,
+    18
    ],
    "compares as float": [
     null,
@@ -437,93 +437,93 @@
    "first number anywhere": [
     3,
     9,
-    13,
-    10,
+    11,
+    1,
     3
    ],
    "last number anywhere": [
     3,
-    5,
-    22,
-    4,
+    11,
+    27,
+    1,
     12
    ],
    "falls back to the working": [
     3,
-    5,
-    22,
-    4,
+    11,
+    46,
+    1,
     12
    ],
    "keeps trailing space": [
-    11,
+    21,
     8,
     7,
-    3,
-    19
+    4,
+    21
    ],
    "keeps carriage return": [
-    199,
-    204,
+    99,
+    194,
     7,
-    87,
-    110
+    29,
+    107
    ],
    "target anywhere": [
     3,
-    5,
+    6,
     9,
-    4,
-    9
+    1,
+    10
    ],
    "target inside answer": [
     4,
     6,
     9,
-    4,
-    9
+    6,
+    10
    ],
    "answer starts with target": [
-    4,
-    6,
-    16,
+    20,
+    17,
+    14,
     8,
-    17
+    19
    ],
    "answer inside target": [
     3,
     5,
-    12,
-    5,
+    17,
+    1,
     1
    ],
    "decimals cut off": [
-    82,
-    26,
-    9,
-    17,
-    41
+    83,
+    20,
+    14,
+    19,
+    48
    ],
    "sign ignored": [
-    19,
+    17,
     23,
-    32,
-    16,
-    13
+    59,
+    18,
+    14
    ],
    "minus not captured": [
-    4,
+    7,
     4,
     1,
-    3,
+    4,
     5
    ],
    "tolerance of 10%": [
-    82,
-    26,
-    9,
-    17,
-    41
+    83,
+    20,
+    14,
+    19,
+    48
    ],
    "tolerance of 1%": [
     null,
@@ -533,74 +533,74 @@
     null
    ],
    "zero treated as missing": [
-    5,
+    6,
     3,
     2,
-    1,
+    2,
     3
    ],
    "stops at the comma": [
-    4,
-    13,
-    8,
+    41,
     7,
-    15
+    9,
+    13,
+    20
    ],
    "period kept": [
-    18,
-    9,
-    36,
-    9,
-    9
+    16,
+    10,
+    12,
+    6,
+    10
    ],
    "period stripped before space": [
-    312,
-    292,
-    175,
-    254,
-    154
+    141,
+    421,
+    231,
+    235,
+    341
    ],
    "bold stripped before space": [
     5,
-    9,
+    10,
     2,
-    14,
-    22
+    9,
+    10
    ],
    "first marker wins": [
-    32,
-    14,
-    15,
-    6,
-    9
+    19,
+    16,
+    19,
+    12,
+    32
    ],
    "crash without a marker": [
     3,
     5,
-    12,
-    5,
-    11
+    17,
+    1,
+    12
    ],
    "first capital letter": [
     3,
-    7,
-    8,
     6,
+    8,
+    1,
     2
    ],
    "last capital letter": [
     3,
-    4,
-    13,
-    6,
-    9
+    9,
+    15,
+    1,
+    10
    ],
    "text containment": [
-    15,
+    9,
     2,
     4,
-    1,
-    8
+    8,
+    11
    ],
    "compares as float": [
     null,
@@ -619,95 +619,95 @@
   },
   "gradequake": {
    "first number anywhere": [
+    3,
+    9,
+    11,
     1,
-    1,
-    17,
-    10,
-    1
+    3
    ],
    "last number anywhere": [
-    10,
-    4,
-    16,
-    17,
-    16
+    3,
+    11,
+    27,
+    1,
+    12
    ],
    "falls back to the working": [
-    17,
-    4,
-    17,
-    17,
-    16
+    3,
+    11,
+    46,
+    1,
+    12
    ],
    "keeps trailing space": [
+    21,
+    8,
     7,
-    26,
     4,
-    10,
-    22
+    21
    ],
    "keeps carriage return": [
-    60,
-    34,
-    4,
-    48,
-    22
+    99,
+    194,
+    7,
+    29,
+    107
    ],
    "target anywhere": [
+    3,
+    6,
+    9,
     1,
-    4,
-    7,
-    1,
-    1
+    10
    ],
    "target inside answer": [
-    1,
-    11,
-    7,
-    1,
-    7
+    4,
+    6,
+    9,
+    6,
+    10
    ],
    "answer starts with target": [
-    1,
-    13,
-    24,
-    7,
-    7
+    20,
+    17,
+    14,
+    8,
+    19
    ],
    "answer inside target": [
-    8,
-    8,
-    8,
-    4,
+    3,
+    5,
+    17,
+    1,
     1
    ],
    "decimals cut off": [
-    129,
-    242,
-    89,
-    159,
-    46
+    83,
+    20,
+    14,
+    19,
+    48
    ],
    "sign ignored": [
-    8,
-    8,
-    8,
-    1,
-    8
+    17,
+    23,
+    59,
+    18,
+    14
    ],
    "minus not captured": [
-    1,
     7,
-    9,
+    4,
     1,
-    9
+    4,
+    5
    ],
    "tolerance of 10%": [
-    129,
-    242,
-    89,
-    159,
-    46
+    83,
+    20,
+    14,
+    19,
+    48
    ],
    "tolerance of 1%": [
     null,
@@ -717,74 +717,74 @@
     null
    ],
    "zero treated as missing": [
-    12,
-    12,
-    12,
-    12,
-    12
+    6,
+    3,
+    2,
+    2,
+    3
    ],
    "stops at the comma": [
-    1,
-    13,
-    27,
+    41,
     7,
-    24
+    9,
+    13,
+    20
    ],
    "period kept": [
-    1,
-    1,
+    16,
     10,
-    1,
-    4
+    12,
+    6,
+    10
    ],
    "period stripped before space": [
-    64,
-    1,
-    73,
-    32,
-    144
+    141,
+    421,
+    231,
+    235,
+    341
    ],
    "bold stripped before space": [
-    28,
+    5,
     10,
-    20,
-    18,
-    30
+    2,
+    9,
+    10
    ],
    "first marker wins": [
-    4,
-    4,
-    24,
-    4,
-    36
+    19,
+    16,
+    19,
+    12,
+    32
    ],
    "crash without a marker": [
+    3,
+    5,
     17,
-    10,
-    17,
-    4,
-    1
+    1,
+    12
    ],
    "first capital letter": [
-    1,
-    1,
+    3,
+    6,
     8,
-    4,
-    8
+    1,
+    2
    ],
    "last capital letter": [
-    8,
-    7,
-    8,
-    4,
-    8
+    3,
+    9,
+    15,
+    1,
+    10
    ],
    "text containment": [
-    7,
-    7,
+    9,
+    2,
+    4,
     8,
-    7,
-    7
+    11
    ],
    "compares as float": [
     null,
@@ -802,9 +802,14 @@
    ]
   }
  },
+ "false_alarms": {
+  "scorers": 5,
+  "runs": 100,
+  "found": 0
+ },
  "mutants of reference.py": {
   "random values": {
-   "total": 177,
+   "total": 178,
    "found": 80,
    "sometimes": [
     "line 16: if text.endswith('%'):  ->  if not text.endswith('%'):",
@@ -878,6 +883,7 @@
     "line 31: text.startswith('$')  ->  text",
     "line 31: '$'  ->  ''",
     "line 31: text.endswith('$')  ->  text",
+    "line 31: '$'  ->  '' (2)",
     "line 32: text.strip('$')  ->  text",
     "line 32: '$'  ->  ''",
     "line 33: '\\\\\\\\boxed\\\\{(.*)\\\\}'  ->  '\\\\\\\\boxed{(.*)\\\\}'",
@@ -910,68 +916,11 @@
    ]
   },
   "single transformations": {
-   "total": 177,
-   "found": 142,
-   "sometimes": [],
-   "median_calls": 16.0,
-   "missed": [
-    "line 14: text.replace('\u2212', '-').lstrip('+')  ->  text.replace('\u2212', '-')",
-    "line 14: '+'  ->  ''",
-    "line 15: 1  ->  2",
-    "line 17: 1  ->  2",
-    "line 17: 1  ->  0",
-    "line 17: 100  ->  101",
-    "line 17: 100  ->  99",
-    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'",
-    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'",
-    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d)\\\\}\\\\{(\\\\d+)\\\\}'",
-    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d+)}\\\\{(\\\\d+)\\\\}'",
-    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}{(\\\\d+)\\\\}'",
-    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d)\\\\}'",
-    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)}'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{,3}(,\\\\d{3})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{1,}(,\\\\d{3})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{1,3}(,\\\\d{3})'",
-    "line 30: text.strip()  ->  text",
-    "line 31: text.startswith('$') and text.endswith('$')  ->  text.startswith('$') or text.endswith('$')",
-    "line 31: text.startswith('$')  ->  text",
-    "line 31: '$'  ->  ''",
-    "line 31: text.endswith('$')  ->  text",
-    "line 33: '\\\\\\\\boxed\\\\{(.*)\\\\}'  ->  '\\\\\\\\boxed{(.*)\\\\}'",
-    "line 33: '\\\\\\\\boxed\\\\{(.*)\\\\}'  ->  '\\\\\\\\boxed\\\\{(.*)}'",
-    "line 40: line.strip()  ->  line",
-    "line 41: '\\\\s*(.+)'  ->  's*(.+)'",
-    "line 41: '\\\\s*(.+)'  ->  '\\\\s(.+)'",
-    "line 43: '\\\\boxed'  ->  'boxed'",
-    "line 43: '\\\\boxed'  ->  '\\\\oxed'",
-    "line 43: '\\\\boxed'  ->  '\\\\bxed'",
-    "line 43: '\\\\boxed'  ->  '\\\\boed'",
-    "line 43: '\\\\boxed'  ->  '\\\\boxd'",
-    "line 43: '\\\\boxed'  ->  '\\\\boxe'",
-    "line 44: 3  ->  4",
-    "line 44: 3  ->  2"
-   ]
-  },
-  "random combinations": {
-   "total": 177,
-   "found": 134,
+   "total": 178,
+   "found": 148,
    "sometimes": [
-    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d)\\\\}'",
-    "line 21: if re.fullmatch('-?\\\\d{1,3}(,\\\\d{3})+', text):  ->  if not re.fullmatch('-?\\\\d{1,3}(,\\\\d{3})+', text):",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-\\\\d{1,3}(,\\\\d{3})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?d{1,3}(,\\\\d{3})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\{1,3}(,\\\\d{3})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d1,3}(,\\\\d{3})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{13}(,\\\\d{3})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{1,3(,\\\\d{3})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{1,3}(\\\\d{3})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{1,3}(,d{3})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{1,3}(,\\\\{3})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{1,3}(,\\\\d3})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{1,3}(,\\\\d{})+'",
-    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{1,3}(,\\\\d{3)+'",
-    "line 22: text.replace(',', '')  ->  text",
-    "line 22: ','  ->  ''"
+    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d)\\\\}\\\\{(\\\\d+)\\\\}'",
+    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d)\\\\}'"
    ],
    "median_calls": 7.0,
    "missed": [
@@ -989,6 +938,45 @@
     "line 31: text.startswith('$')  ->  text",
     "line 31: '$'  ->  ''",
     "line 31: text.endswith('$')  ->  text",
+    "line 31: '$'  ->  '' (2)",
+    "line 33: '\\\\\\\\boxed\\\\{(.*)\\\\}'  ->  '\\\\\\\\boxed{(.*)\\\\}'",
+    "line 33: '\\\\\\\\boxed\\\\{(.*)\\\\}'  ->  '\\\\\\\\boxed\\\\{(.*)}'",
+    "line 40: line.strip()  ->  line",
+    "line 41: '\\\\s*(.+)'  ->  's*(.+)'",
+    "line 41: '\\\\s*(.+)'  ->  '\\\\s(.+)'",
+    "line 43: '\\\\boxed'  ->  'boxed'",
+    "line 43: '\\\\boxed'  ->  '\\\\oxed'",
+    "line 43: '\\\\boxed'  ->  '\\\\bxed'",
+    "line 43: '\\\\boxed'  ->  '\\\\boed'",
+    "line 43: '\\\\boxed'  ->  '\\\\boxd'",
+    "line 43: '\\\\boxed'  ->  '\\\\boxe'",
+    "line 44: 3  ->  4",
+    "line 44: 3  ->  2"
+   ]
+  },
+  "random combinations": {
+   "total": 178,
+   "found": 149,
+   "sometimes": [
+    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d)\\\\}'"
+   ],
+   "median_calls": 10,
+   "missed": [
+    "line 14: text.replace('\u2212', '-').lstrip('+')  ->  text.replace('\u2212', '-')",
+    "line 14: '+'  ->  ''",
+    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'",
+    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d+)}\\\\{(\\\\d+)\\\\}'",
+    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}{(\\\\d+)\\\\}'",
+    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)}'",
+    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{,3}(,\\\\d{3})+'",
+    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{1,}(,\\\\d{3})+'",
+    "line 21: '-?\\\\d{1,3}(,\\\\d{3})+'  ->  '-?\\\\d{1,3}(,\\\\d{3})'",
+    "line 30: text.strip()  ->  text",
+    "line 31: text.startswith('$') and text.endswith('$')  ->  text.startswith('$') or text.endswith('$')",
+    "line 31: text.startswith('$')  ->  text",
+    "line 31: '$'  ->  ''",
+    "line 31: text.endswith('$')  ->  text",
+    "line 31: '$'  ->  '' (2)",
     "line 33: '\\\\\\\\boxed\\\\{(.*)\\\\}'  ->  '\\\\\\\\boxed{(.*)\\\\}'",
     "line 33: '\\\\\\\\boxed\\\\{(.*)\\\\}'  ->  '\\\\\\\\boxed\\\\{(.*)}'",
     "line 40: line.strip()  ->  line",
@@ -1005,13 +993,12 @@
    ]
   },
   "gradequake": {
-   "total": 177,
-   "found": 148,
+   "total": 178,
+   "found": 149,
    "sometimes": [
-    "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d)\\\\}\\\\{(\\\\d+)\\\\}'",
     "line 18: '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d+)\\\\}'  ->  '(-?)\\\\\\\\frac\\\\{(\\\\d+)\\\\}\\\\{(\\\\d)\\\\}'"
    ],
-   "median_calls": 6.0,
+   "median_calls": 10,
    "missed": [
     "line 14: text.replace('\u2212', '-').lstrip('+')  ->  text.replace('\u2212', '-')",
     "line 14: '+'  ->  ''",
@@ -1027,6 +1014,7 @@
     "line 31: text.startswith('$')  ->  text",
     "line 31: '$'  ->  ''",
     "line 31: text.endswith('$')  ->  text",
+    "line 31: '$'  ->  '' (2)",
     "line 33: '\\\\\\\\boxed\\\\{(.*)\\\\}'  ->  '\\\\\\\\boxed{(.*)\\\\}'",
     "line 33: '\\\\\\\\boxed\\\\{(.*)\\\\}'  ->  '\\\\\\\\boxed\\\\{(.*)}'",
     "line 40: line.strip()  ->  line",
@@ -1046,18 +1034,19 @@
  },
  "mutants of second.py": {
   "random values": {
-   "total": 75,
-   "found": 46,
+   "total": 81,
+   "found": 51,
    "sometimes": [
-    "line 33: 1  ->  2",
-    "line 33: 1  ->  0"
+    "line 33: 1  ->  2 (2)",
+    "line 33: 1  ->  0 (2)"
    ],
-   "median_calls": 1.0,
+   "median_calls": 1,
    "missed": [
     "line 12: '\\\\boxed{'  ->  '\\\\boxed'",
     "line 13: 0  ->  -1",
     "line 17: 6  ->  5",
     "line 31: 1  ->  2",
+    "line 33: 1  ->  2",
     "line 34: if text.startswith('\\\\frac{') and text.endswith('}'):  ->  if not (text.startswith('\\\\frac{') and text.endswith('}')):",
     "line 34: text.startswith('\\\\frac{') and text.endswith('}')  ->  text.startswith('\\\\frac{') or text.endswith('}')",
     "line 34: text.startswith('\\\\frac{')  ->  text",
@@ -1084,16 +1073,17 @@
    ]
   },
   "single transformations": {
-   "total": 75,
-   "found": 49,
+   "total": 81,
+   "found": 54,
    "sometimes": [],
-   "median_calls": 1,
+   "median_calls": 2.0,
    "missed": [
     "line 12: '\\\\boxed{'  ->  '\\\\boxed'",
     "line 13: 0  ->  -1",
     "line 17: 6  ->  5",
     "line 31: 1  ->  2",
     "line 33: 1  ->  2",
+    "line 33: 1  ->  2 (2)",
     "line 34: if text.startswith('\\\\frac{') and text.endswith('}'):  ->  if not (text.startswith('\\\\frac{') and text.endswith('}')):",
     "line 34: text.startswith('\\\\frac{') and text.endswith('}')  ->  text.startswith('\\\\frac{') or text.endswith('}')",
     "line 34: text.startswith('\\\\frac{')  ->  text",
@@ -1118,18 +1108,19 @@
    ]
   },
   "random combinations": {
-   "total": 75,
-   "found": 49,
+   "total": 81,
+   "found": 54,
    "sometimes": [
     "line 35: 1  ->  2"
    ],
-   "median_calls": 1,
+   "median_calls": 1.0,
    "missed": [
     "line 12: '\\\\boxed{'  ->  '\\\\boxed'",
     "line 13: 0  ->  -1",
     "line 17: 6  ->  5",
     "line 31: 1  ->  2",
     "line 33: 1  ->  2",
+    "line 33: 1  ->  2 (2)",
     "line 34: if text.startswith('\\\\frac{') and text.endswith('}'):  ->  if not (text.startswith('\\\\frac{') and text.endswith('}')):",
     "line 34: text.startswith('\\\\frac{') and text.endswith('}')  ->  text.startswith('\\\\frac{') or text.endswith('}')",
     "line 34: text.startswith('\\\\frac{')  ->  text",
@@ -1153,16 +1144,19 @@
    ]
   },
   "gradequake": {
-   "total": 75,
-   "found": 49,
-   "sometimes": [],
-   "median_calls": 2,
+   "total": 81,
+   "found": 54,
+   "sometimes": [
+    "line 35: 1  ->  2"
+   ],
+   "median_calls": 1.0,
    "missed": [
     "line 12: '\\\\boxed{'  ->  '\\\\boxed'",
     "line 13: 0  ->  -1",
     "line 17: 6  ->  5",
     "line 31: 1  ->  2",
     "line 33: 1  ->  2",
+    "line 33: 1  ->  2 (2)",
     "line 34: if text.startswith('\\\\frac{') and text.endswith('}'):  ->  if not (text.startswith('\\\\frac{') and text.endswith('}')):",
     "line 34: text.startswith('\\\\frac{') and text.endswith('}')  ->  text.startswith('\\\\frac{') or text.endswith('}')",
     "line 34: text.startswith('\\\\frac{')  ->  text",
@@ -1177,7 +1171,6 @@
     "line 35: text[6:-1].replace('}{', '/')  ->  text[6:-1]",
     "line 35: 6  ->  7",
     "line 35: 6  ->  5",
-    "line 35: 1  ->  2",
     "line 35: 1  ->  0",
     "line 35: '}{'  ->  '{'",
     "line 35: '}{'  ->  '}'",
@@ -1187,10 +1180,5 @@
    ]
   },
   "found with 20 times the budget": []
- },
- "false_alarms": {
-  "scorers": 5,
-  "runs": 100,
-  "found": 0
  }
 }
