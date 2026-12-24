@@ -464,7 +464,7 @@
    ],
    "keeps carriage return": [
     99,
-    194,
+    193,
     7,
     29,
     107
@@ -555,9 +555,9 @@
    ],
    "period stripped before space": [
     141,
-    421,
+    420,
     231,
-    235,
+    234,
     341
    ],
    "bold stripped before space": [
@@ -648,7 +648,7 @@
    ],
    "keeps carriage return": [
     99,
-    194,
+    193,
     7,
     29,
     107
@@ -739,9 +739,9 @@
    ],
    "period stripped before space": [
     141,
-    421,
+    420,
     231,
-    235,
+    234,
     341
    ],
    "bold stripped before space": [

@@ -146,6 +146,8 @@ are left out, so that one defect does not hide the next.
 - Each defect hides others that need the same change. Fix one and run it again.
 - The completions are synthetic. gradequake does not say how often a failure happens in your logs.
 - A text answer is judged only against the wrong answers that you list.
+- With `--json -`, what a scorer prints from Python goes to standard error. A scorer that writes to the output directly,
+  such as a program it starts, can still mix text into the JSON. Use `--json FILE` for such a scorer.
 - It was developed on macOS. The tests are set up for Linux and macOS; Windows is not tested.
 
 ## Alternatives

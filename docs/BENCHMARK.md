@@ -9,13 +9,14 @@ uv run python benchmarks/run.py --seeds 5 --json benchmarks/results.json
 
 The numbers below are from 24 December 2026, on an Apple M5 with 16 GB of memory, macOS 27.0.1 and Python
 3.11.4, with seeds 0 to 4 and at most 1,000 scorer calls per run. That is half of the default budget. The counts
-do not depend on the speed of the machine. To keep each job short, the mutants were run in slices with the functions
-of `run.py`, and the slices were joined in `benchmarks/results.json`. The command above was not run in one go.
+do not depend on the speed of the machine. The four parts were run one after the other with
+`--part`, on a busy machine, and joined in `benchmarks/results.json`. The command above was not run in one go.
 
 | Part | Commit |
 |---|---|
-| Planted defects, both sets of mutants, and the missed mutants again with 20,000 calls | `d1d42de` |
-| Correct scorers (false alarms) | `ddf0dd2`, with the same `src/` as `d1d42de` |
+| All four parts, and the missed mutants again with 20,000 calls | `3226dd5` |
+
+An earlier run at `d1d42de` and `ddf0dd2` gave the same counts. Only four numbers of calls differ, each by one.
 
 ## Methods compared
 
@@ -96,7 +97,7 @@ The held-out set was run more than once, so it is not unseen:
 | Combinations, singles and plain answers in turn | `b8101af`, and again at `1abe87a` | 49 of 75, both times |
 | Every change once before any repeats | `e9cfa7a` | 54 of 81 |
 | Random draws that skip cases already tried | never committed | 54 (+1) of 81 |
-| Random draws, the current default | `ddf0dd2`, and again at `d1d42de` | 54 (+1) of 81, both times |
+| Random draws, the current default | `ddf0dd2`, and again at `d1d42de` and `3226dd5` | 54 (+1) of 81, every time |
 
 No search was tuned on these numbers. They counted in one decision, and its rule was fixed before the run: a
 search that does not beat random is removed. The variant that skips cases was dropped because of its result on the
