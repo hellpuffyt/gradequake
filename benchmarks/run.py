@@ -85,9 +85,22 @@ class Singles(Quake):
                         break
 
 
+class RandomCombinations(Undirected):
+    """Zero to four transformations drawn uniformly, with no order and no memory."""
+
+    def _search(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
+        names = list(TRANSFORMS)
+        while not self._stale():
+            chosen = {self._pick(names) for _ in range(int(5 * self.rng.random()))}
+            case = self._allowed(self._pick(problems), contract, chosen)
+            if case:
+                yield case
+
+
 METHODS: dict[str, type[Quake]] = {
     "random values": RandomValues,
     "single transformations": Singles,
+    "random combinations": RandomCombinations,
     "gradequake": Quake,
 }
 
