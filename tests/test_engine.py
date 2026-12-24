@@ -73,6 +73,11 @@ def test_a_defect_that_needs_two_changes_is_reported_as_both():
     assert ("boxed-answer",) not in causes and ("target-after",) not in causes
 
 
+def test_a_repeated_case_is_counted_once():
+    report = quake(CORRECT[2].score, contracts=LINE, kinds=["choice"], budget=2000)
+    assert 0 < report.right.cases + report.wrong.cases <= report.calls
+
+
 def test_same_seed_same_report():
     item = PLANTED[0]
     assert quake(item.score, **options(item), seed=5) == quake(item.score, **options(item), seed=5)
@@ -185,7 +190,7 @@ def test_a_letter_at_the_start_of_a_word_is_not_an_option():
 
 
 @pytest.mark.parametrize("seed", range(5))
-def test_a_small_budget_reaches_transformations_that_fit_few_targets(seed):
+def test_transformations_that_fit_few_targets_are_reached(seed):
     """1,250 needs a target of at least 1000; most built-in targets are smaller."""
 
     def no_separator(completion, target):
@@ -193,7 +198,7 @@ def test_a_small_budget_reaches_transformations_that_fit_few_targets(seed):
 
     report = quake(
         no_separator, contracts=LINE, kinds=["integer"], policies=["number-format"],
-        budget=100, seed=seed,
+        seed=seed,
     )  # fmt: skip
     assert ("thousands-separator",) in {f.cause for f in report.findings}
 

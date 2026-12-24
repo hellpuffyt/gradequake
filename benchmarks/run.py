@@ -18,6 +18,7 @@ from planted import CORRECT, PLANTED, Planted
 from gradequake import CONTRACTS, POLICIES, TRANSFORMS, Contract, Problem, Quake
 from gradequake.engine import BUILTIN
 from gradequake.model import KINDS, Case, Draft
+from gradequake.transforms import DEFAULT_WRONG
 
 Scorer = Callable[[str, str], Any]
 
@@ -63,29 +64,30 @@ class RandomValues(Undirected):
 
 
 class Singles(Quake):
-    """Every transformation on its own, on every target."""
+    """Every transformation on its own, on every target that it fits."""
 
     def _search(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
-        yield from self._plain(contract, problems)
-        yield from self._singles(contract, problems)
-
-
-class RandomCombinations(Undirected):
-    """Zero to four transformations drawn uniformly, with no order and no memory."""
-
-    def _search(self, contract: Contract, problems: list[Problem]) -> Iterator[Case]:
-        names = list(TRANSFORMS)
-        while not self._stale():
-            chosen = {self._pick(names) for _ in range(int(5 * self.rng.random()))}
-            case = self._allowed(self._pick(problems), contract, chosen)
-            if case:
-                yield case
+        singles: list[tuple[str, ...]] = [(DEFAULT_WRONG,)]
+        for name, transform in TRANSFORMS.items():
+            if transform.slot == "value":
+                singles.append((name,))
+            else:
+                singles += [(name,), (DEFAULT_WRONG, name)]
+        singles = sorted(singles, key=lambda _: self.rng.random())
+        for shift in range(len(problems)):
+            for position, names in enumerate(singles):
+                start = (position + shift) % len(problems)
+                for problem in (*problems[start:], *problems[:start]):
+                    case = self._allowed(problem, contract, names)
+                    if case and not self._known(case):
+                        if not self._explained(case):
+                            yield case
+                        break
 
 
 METHODS: dict[str, type[Quake]] = {
     "random values": RandomValues,
     "single transformations": Singles,
-    "random combinations": RandomCombinations,
     "gradequake": Quake,
 }
 
