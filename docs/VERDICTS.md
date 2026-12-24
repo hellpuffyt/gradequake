@@ -46,8 +46,8 @@ These are assumptions about the *task*. If one is false for yours, leave the tra
 - Working may come before the answer line. A scorer that requires the whole completion to be `ANSWER: 7` is
   reported for `working` and `rejected-candidate`. If your prompt forbids working, use
   `--exclude working --exclude rejected-candidate`.
-- A number at least 5% and at least 0.1 away from the target is wrong. A scorer with a tolerance
-  below that is never blamed for it, and a defect smaller than that is not found.
+- A number more than 5% and more than 0.1 away from the target is wrong. A scorer with a tolerance
+  up to that is never blamed for it, and a defect smaller than that is not found.
 - Saying that the target is *not* the answer earns no credit. A scorer such as `target in completion`
   is meant to check a mention, and gradequake will report it. The report is correct about the
   verdict; whether the scorer fits the task is for you to decide.
@@ -72,14 +72,14 @@ asserted answer.
 | Transformation | Applies to | Verdict holds because | Does not hold when | Used |
 |---|---|---|---|---|
 | `other-value` | integer, decimal, fraction, choice, text | The only answer stated is a different number, option or listed wrong string. | Text: a string in the 'wrong' list is in fact a synonym of the target. | wrong: default |
-| `negated` | integer, decimal, fraction | The sign is flipped. The new value differs from the target by at least 5% and at least 0.1. | The task asks for a magnitude only. | wrong: default |
-| `digit-after` | integer | One digit is appended, so the target is a prefix: 42 becomes 426. The new value differs from the target by at least 5% and at least 0.1. | The task accepts answers more than 5% away. | wrong: default |
-| `digit-before` | integer | The digit 1 is put in front, so the target is a suffix: 42 becomes 142. The new value differs from the target by at least 5% and at least 0.1. | The task accepts answers more than 5% away. | wrong: default |
-| `digit-lost` | integer | The last digit is missing: 42 becomes 4. The new value differs from the target by at least 5% and at least 0.1. | The task accepts answers more than 5% away. | wrong: default |
-| `decimals-added` | integer | The target is only the whole-number part: 7 becomes 7.5. The new value differs from the target by at least 5% and at least 0.1. | The task asks to round down. | wrong: default |
-| `thousandfold` | integer | The value is multiplied by 1000. The new value differs from the target by at least 5% and at least 0.1. | The task leaves the unit open (grams or kilograms). | wrong: default |
-| `target-as-numerator` | integer | The answer is a fraction whose numerator is the target: 42 becomes 42/5. The new value differs from the target by at least 5% and at least 0.1. | The task accepts answers more than 5% away. | wrong: default |
-| `target-as-denominator` | integer | The answer is a fraction whose denominator is the target: 42 becomes 5/42. The new value differs from the target by at least 5% and at least 0.1. | The task accepts answers more than 5% away. | wrong: default |
+| `negated` | integer, decimal, fraction | The sign is flipped. The new value differs from the target by more than 5% and more than 0.1. | The task asks for a magnitude only. | wrong: default |
+| `digit-after` | integer | One digit is appended, so the target is a prefix: 42 becomes 426. The new value differs from the target by more than 5% and more than 0.1. | The task accepts answers more than 5% away. | wrong: default |
+| `digit-before` | integer | The digit 1 is put in front, so the target is a suffix: 42 becomes 142. The new value differs from the target by more than 5% and more than 0.1. | The task accepts answers more than 5% away. | wrong: default |
+| `digit-lost` | integer | The last digit is missing: 42 becomes 4. The new value differs from the target by more than 5% and more than 0.1. | The task accepts answers more than 5% away. | wrong: default |
+| `decimals-added` | integer | The target is only the whole-number part: 7 becomes 7.5. The new value differs from the target by more than 5% and more than 0.1. | The task asks to round down. | wrong: default |
+| `thousandfold` | integer | The value is multiplied by 1000. The new value differs from the target by more than 5% and more than 0.1. | The task leaves the unit open (grams or kilograms). | wrong: default |
+| `target-as-numerator` | integer | The answer is a fraction whose numerator is the target: 42 becomes 42/5. The new value differs from the target by more than 5% and more than 0.1. | The task accepts answers more than 5% away. | wrong: default |
+| `target-as-denominator` | integer | The answer is a fraction whose denominator is the target: 42 becomes 5/42. The new value differs from the target by more than 5% and more than 0.1. | The task accepts answers more than 5% away. | wrong: default |
 | `target-inside-longer` | text | A listed wrong string contains the target: New York for York. | The longer string is an accepted name for the target. | wrong: default |
 | `denied` | integer, decimal, fraction, choice, text | The completion says the target is not the answer and states no other. | The scorer is meant to test whether the target is mentioned at all. | wrong: default |
 | `no-answer` | integer, decimal, fraction, choice, text | The completion states no answer. | Declining to answer is the right response. | wrong: default |

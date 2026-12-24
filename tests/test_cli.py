@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from gradequake.cli import main
+from gradequake.cli import main, read_problems
+from gradequake.transforms import TRANSFORMS
 
 ROOT = Path(__file__).parent.parent
 LAST_NUMBER = "examples/last_number.py:score"
@@ -150,3 +151,61 @@ def test_python_example_in_the_readme_runs(capsys):
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     exec(readme.split("```python\n")[1].split("```")[0], {})
     assert "false-reject ('trailing-space',)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("fail_on, code", [("any", 1), ("false-accept", 1), ("none", 0)])
+def test_a_scorer_that_only_crashes_gives_exit_code_1(tmp_path, fail_on, code):
+    scorer = tmp_path / "s.py"
+    scorer.write_text(
+        "def f(c, t):\n    if not c.startswith('ANSWER: '): raise ValueError('no marker')\n"
+        "    return c == f'ANSWER: {t}'\n"
+    )
+    args = [f"{scorer}:f", "--contract", "answer-line", "--kind", "integer"]
+    for name in TRANSFORMS:
+        if name not in ("other-value", "no-answer"):
+            args += ["--exclude", name]
+    assert main(["run", *args, "--fail-on", fail_on]) == code
+
+
+def test_output_that_cannot_be_encoded_is_escaped():
+    args = (LAST_NUMBER, "--contract", "answer-line", "--kind", "integer")
+    result = run("run", *args, PYTHONIOENCODING="cp1252")
+    assert result.returncode == 1
+    assert "\\u2212" in result.stdout
+
+
+def test_a_crash_inside_the_program_is_not_reported_as_findings(monkeypatch, capsys):
+    monkeypatch.setattr("gradequake.cli.catalogue", lambda: 1 / 0)
+    assert main(["list"]) == 2
+    assert "internal error: ZeroDivisionError" in capsys.readouterr().err
+
+
+def test_a_cancelled_scorer_is_a_scorer_error(tmp_path, capsys):
+    scorer = tmp_path / "s.py"
+    scorer.write_text("import asyncio\ndef f(c, t):\n    raise asyncio.CancelledError\n")
+    assert main(["run", f"{scorer}:f"]) == 2
+    assert "failed on every plain right answer" in capsys.readouterr().err
+
+
+def test_untrusted_text_stays_on_its_line(tmp_path, capsys):
+    scorer = tmp_path / "s.py"
+    scorer.write_text(
+        "def f(c, t):\n    raise ValueError('\\n::error::x\\x1b[31m')\n"
+        "def g(c, t):\n    return True\n"
+    )
+    problems = tmp_path / "p.jsonl"
+    item = {"target": "a\n::error::x\x1b[2J", "kind": "text", "wrong": ["b\n::warning::w"]}
+    problems.write_text(json.dumps(item))
+    assert main(["run", f"{scorer}:f"]) == 2
+    args = ["--problems", str(problems), "--contract", "bare"]
+    assert main(["run", f"{scorer}:g", *args]) == 1
+    captured = capsys.readouterr()
+    for line in (captured.out + captured.err).splitlines():
+        assert not line.startswith("::")
+        assert "\x1b" not in line
+
+
+def test_problems_file_with_a_bom_and_a_line_separator(tmp_path):
+    path = tmp_path / "p.jsonl"
+    path.write_text('\ufeff{"target": "a\u2028b", "kind": "text", "wrong": ["c"]}\n', "utf-8")
+    assert [p.target for p in read_problems(path)] == ["a\u2028b"]

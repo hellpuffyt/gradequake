@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import io
 import json
 import os
 import sys
@@ -13,7 +14,7 @@ from pathlib import Path
 from . import __version__
 from .engine import ERROR, FALSE_ACCEPT, FALSE_REJECT, Quake
 from .model import CONTRACTS, KINDS, Problem, UsageError, parse_contract
-from .report import as_json, as_text, catalogue
+from .report import as_json, as_text, catalogue, clean
 from .scorers import CommandScorer, Scorer, load
 from .transforms import POLICIES
 
@@ -84,11 +85,11 @@ def _parser() -> argparse.ArgumentParser:
 
 def read_problems(path: Path) -> list[Problem]:
     try:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")
     except (OSError, UnicodeDecodeError) as error:
         raise UsageError(f"cannot read {path}: {error}") from error
     problems = []
-    for number, line in enumerate(text.splitlines(), 1):
+    for number, line in enumerate(text.split("\n"), 1):
         if not line.strip():
             continue
         try:
@@ -164,14 +165,21 @@ def _run(args: argparse.Namespace) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="backslashreplace")
     try:
         if args.command == "list":
             print(catalogue())
             return 0
         return _run(args)
     except UsageError as error:
-        print(f"gradequake: {error}", file=sys.stderr)
+        print(f"gradequake: {clean(str(error), 2000)}", file=sys.stderr)
         return 2
     except BrokenPipeError:
         sys.stderr.close()
+        return 2
+    except Exception as error:  # exit code 1 means findings, so a crash must not use it
+        message = clean(f"{type(error).__name__}: {error}")
+        print(f"gradequake: internal error: {message}", file=sys.stderr)
         return 2

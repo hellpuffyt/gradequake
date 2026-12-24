@@ -69,7 +69,7 @@ def _always(name: str) -> Policy:
 
 def _far(value: Fraction, target: Fraction) -> bool:
     """Outside any tolerance a scorer could reasonably use: 5% and 0.1."""
-    return abs(value - target) >= max(abs(target) / 20, Fraction(1, 10))
+    return abs(value - target) > max(abs(target) / 20, Fraction(1, 10))
 
 
 def _assert_number(draft: Draft, candidates: Iterable[Fraction]) -> Draft | None:
@@ -272,6 +272,11 @@ def _inside(left: str, right: str) -> Callable[[Draft], Draft | None]:
     return apply
 
 
+def _math(draft: Draft) -> Draft | None:
+    # "$$7$" and "$75%$" are not valid LaTeX math, so their verdict would not be known.
+    return None if set(draft.surface) & {"$", "%"} else _inside("$", "$")(draft)
+
+
 def _around(left: str, right: str) -> Callable[[Draft], Draft | None]:
     def apply(draft: Draft) -> Draft | None:
         if draft.statement is not None or draft.contract.name == "bare":
@@ -358,7 +363,7 @@ def _epilogue_policy(draft: Draft) -> str | None:
     return None if draft.contract.delimited else "epilogue"
 
 
-_FAR = "The new value differs from the target by at least 5% and at least 0.1."
+_FAR = "The new value differs from the target by more than 5% and more than 0.1."
 _NEAR = "The task accepts answers more than 5% away."
 
 _TRANSFORMS = (
@@ -467,7 +472,7 @@ _TRANSFORMS = (
     Transform("bold-line", "markup", "keeps", ALL, _around("**", "**"),
               "Markdown bold around the whole line does not change the answer.",
               "The task asks for plain text.", right_policy=_always("markup")),
-    Transform("math-dollars", "markup", "keeps", NUMBERS, _inside("$", "$"),
+    Transform("math-dollars", "markup", "keeps", NUMBERS, _math,
               "LaTeX math delimiters do not change the number.", "The task asks for plain text.",
               right_policy=_always("markup")),
     Transform("boxed-answer", "markup", "keeps", ALL, _inside(r"\boxed{", "}"),

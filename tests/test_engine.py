@@ -1,6 +1,7 @@
 import re
 
 import pytest
+from last_number import score as last_number
 from mutants import SECOND, mutants
 from planted import CORRECT, PLANTED
 
@@ -240,3 +241,59 @@ def test_mutants_differ_from_the_original():
     programs = list(mutants(SECOND))
     assert len(programs) > 30
     assert len({name for name, _ in programs}) == len(programs)
+
+
+def _last(completion):
+    return completion.rsplit(": ", 1)[-1]
+
+
+def test_shrinking_keeps_the_kind_of_failure():
+    # Accepts a flipped sign and crashes on other wrong numbers: two separate findings.
+    def score(completion, target):
+        if abs(float(_last(completion))) != abs(float(target)):
+            raise ValueError("no")
+        return True
+
+    report = quake(score, contracts=LINE, problems=INTEGERS[:2])
+    assert (FALSE_ACCEPT, ("negated",)) in {(f.outcome, f.cause) for f in report.findings}
+
+
+def test_a_special_wrong_value_is_not_named_when_the_plain_one_fails_too():
+    report = quake(last_number, contracts=LINE, kinds=["integer"])
+    causes = [f.cause for f in report.findings if "target-after" in f.cause]
+    assert causes == [("target-after",)]
+
+
+def test_a_right_side_cause_does_not_hide_the_wrong_side():
+    # Bold inverts the verdict, so the same cause fails on both sides.
+    def score(completion, target):
+        right = completion.replace("**", "") == f"ANSWER: {target}"
+        return right != ("**" in completion)
+
+    report = quake(score, contracts=LINE, problems=INTEGERS[:2], policies=["markup"])
+    bold = {f.outcome for f in report.findings if f.cause == ("bold-answer",)}
+    assert bold == {FALSE_ACCEPT, FALSE_REJECT}
+
+
+def test_a_value_exactly_at_the_5_percent_tolerance_is_not_called_wrong():
+    def score(completion, target):
+        return abs(float(_last(completion)) - float(target)) <= abs(float(target)) * 0.05
+
+    def tolerant(completion, target):
+        try:
+            return score(completion, target)
+        except ValueError:
+            return False
+
+    report = quake(tolerant, contracts=LINE, problems=[Problem.parse("10")])
+    assert not [f for f in report.findings if f.outcome == FALSE_ACCEPT]
+
+
+def test_math_delimiters_are_not_nested():
+    problem = Problem.parse("7")
+    assert build(problem, LINE[0], ("dollar-amount", "math-dollars")) is None
+
+
+def test_a_threshold_that_is_not_a_number_is_refused():
+    with pytest.raises(UsageError, match="threshold"):
+        quake(last_number, threshold=float("nan"))

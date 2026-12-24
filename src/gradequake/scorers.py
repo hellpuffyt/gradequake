@@ -70,7 +70,7 @@ def call(scorer: Scorer, completion: str, target: str, threshold: float) -> bool
         return accepted(result, threshold)
     except (UsageError, ScorerError):
         raise
-    except (Exception, SystemExit) as error:
+    except (Exception, SystemExit, asyncio.CancelledError) as error:
         raise ScorerError(f"{type(error).__name__}: {error}") from error
 
 

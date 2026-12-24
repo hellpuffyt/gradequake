@@ -188,7 +188,8 @@ gradequake list                                       # all transformations and 
 A program given to `--exec` stays running. For each line such as
 `{"completion": "ANSWER: 7", "target": "7"}` on standard input it writes one line such as
 `{"score": true}` to standard output, and flushes it. It should end when its input ends. If it writes more than
-one line for a case, the run is refused, because replies and questions no longer match. See `examples/command_scorer.py`.
+one line for a case, the run is refused, because replies and questions no longer match.
+A program that never answers is restarted after `--timeout` seconds for every case, so set a short one. See `examples/command_scorer.py`.
 
 ### Name the format
 
@@ -246,7 +247,7 @@ Everything is an option of `gradequake run`; there is no configuration file.
 | `--problems FILE` | Your own targets as JSON lines | built-in targets and four seeded numbers |
 | `--policy NAME` | Also require a debatable spelling, repeatable, or `all` | none |
 | `--exclude NAME` | Leave out a transformation, repeatable | none |
-| `--budget N` | Number of scorer calls | 2000 |
+| `--budget N` | Number of scorer calls to aim for; finding the formats and shrinking can go over it | 2000 |
 | `--seed N` | Seed of the random choices | 0 |
 | `--threshold X` | Lowest numeric score that counts as accepted | 0.5 |
 | `--timeout S` | Seconds per reply with `--exec` | 10 |

@@ -116,7 +116,7 @@ mutants of `reference.py`, 134 (+16).
 
 Of the planted defects:
 
-- **Tolerance of 1%.** Wrong values are at least 5% away from the target on purpose, because a smaller
+- **Tolerance of 1%.** Wrong values are more than 5% away from the target on purpose, because a smaller
   tolerance can be a decision of the benchmark.
 - **Comparison as floating point.** Whole numbers above 2^53 can collide. No target is that large, unless
   you supply one, and the wrong values are not that close.

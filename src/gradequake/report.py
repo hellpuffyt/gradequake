@@ -41,8 +41,8 @@ def _finding(number: int, finding: Finding) -> list[str]:
         f"   cause       {cause}",
         f"   target      {best.target!r}",
         f"   completion  {best.completion!r}",
-        f"   verdict     {best.reason}",
-        f"   scorer      {_clean(best.detail)}{'  (changed on repeat)' if best.flaky else ''}",
+        f"   verdict     {clean(best.reason)}",
+        f"   scorer      {clean(best.detail)}{'  (changed on repeat)' if best.flaky else ''}",
     ]
     if finding.policies:
         lines.append(f"   policy      {', '.join(finding.policies)}")
@@ -55,9 +55,9 @@ def _unique(examples: list[Example]) -> list[Example]:
     return list({(e.contract, e.kind): e for e in examples}.values())
 
 
-def _clean(text: str) -> str:
-    """Scorer messages are untrusted: one line, printable, bounded."""
-    return "".join(c if c.isprintable() else " " for c in text)[:200]
+def clean(text: str, limit: int = 200) -> str:
+    """Text from scorers and problem files is untrusted: one line, printable, bounded."""
+    return "".join(c if c.isprintable() else " " for c in text)[:limit]
 
 
 def as_text(report: Report, scorer: str) -> str:

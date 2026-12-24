@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
+from math import isfinite
 from random import Random
 from typing import TypeVar
 
@@ -126,6 +127,8 @@ class Quake:
             raise UsageError(f"{DEFAULT_WRONG} is the plain wrong answer and cannot be excluded")
         if budget < 1:
             raise UsageError("the budget must be at least 1")
+        if not isfinite(threshold):
+            raise UsageError("the threshold must be a finite number")
 
     def run(self) -> Report:
         groups = self._calibrate()
