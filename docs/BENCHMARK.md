@@ -12,6 +12,11 @@ The numbers below are from 24 December 2026, on an Apple M5 with 16 GB of memory
 do not depend on the speed of the machine. To keep each job short, the mutants were run in slices with the functions
 of `run.py`, and the slices were joined in `benchmarks/results.json`. The command above was not run in one go.
 
+| Part | Commit |
+|---|---|
+| Planted defects, both sets of mutants, and the missed mutants again with 20,000 calls | `d1d42de` |
+| Correct scorers (false alarms) | `ddf0dd2`, with the same `src/` as `d1d42de` |
+
 ## Methods compared
 
 | Method | What it does |
@@ -39,8 +44,8 @@ deletes one character of a string. Some mutants behave exactly like the original
 - 178 mutants of `reference.py`, run with all formats and policies. Search orders were tried and
   chosen on these, so they are not an independent test.
 - 81 mutants of `second.py`, a different scorer written after that change, with the `boxed` format and no
-  policies. These are the held-out set. No search was changed because of a result on them. They were
-  measured before with older versions of the search, so they are not unseen.
+  policies. These are the held-out set. They were
+  measured more than once; see [below](#runs-on-the-held-out-set).
 
 ## Results
 
@@ -59,8 +64,8 @@ all seeds; the methods find different sets, so compare calls with care.
 
 ## The search does not beat random
 
-Until the first failure, gradequake and random combinations are the same method, and their results are equal
-for every mutant and seed. This was not the plan. Two other searches were compared with random combinations:
+Until the first failure, gradequake and random combinations are the same method, so their rows are equal by
+construction, for every mutant and seed. **The row of gradequake is not independent evidence.** This was not the plan. Two other searches were compared with random combinations:
 
 | Search | Mutants of `reference.py` | Calls | Held-out mutants | Calls |
 |---|---|---|---|---|
@@ -77,6 +82,25 @@ for every mutant and seed. This was not the plan. Two other searches were compar
 
 The 177 and 75 in the second row are an older count. Mutants with the same description had overwritten each
 other in the table; each one now has its own name, and identical programs are counted once.
+
+With 500 calls instead of 1,000, a prototype of the second search was slightly ahead: 149 (+1) mutants of
+`reference.py` against 146 (+4) for random combinations, with seeds 100 to 102. **This is not confirmed:** it was
+measured only on the mutants used for tuning, and never on the held-out set.
+
+### Runs on the held-out set
+
+The held-out set was run more than once, so it is not unseen:
+
+| Search | Code | gradequake found |
+|---|---|---|
+| Combinations, singles and plain answers in turn | `b8101af`, and again at `1abe87a` | 49 of 75, both times |
+| Every change once before any repeats | `e9cfa7a` | 54 of 81 |
+| Random draws that skip cases already tried | never committed | 54 (+1) of 81 |
+| Random draws, the current default | `ddf0dd2`, and again at `d1d42de` | 54 (+1) of 81, both times |
+
+No search was tuned on these numbers. They counted in one decision, and its rule was fixed before the run: a
+search that does not beat random is removed. The variant that skips cases was dropped because of its result on the
+mutants of `reference.py`, 134 (+16).
 
 ## What this shows, and what not
 

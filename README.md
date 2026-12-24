@@ -139,6 +139,8 @@ are left out, so that one defect does not hide the next.
 - It finds only what its transformations can express. Units in words, number words, numbers that
   collide as floats, long inputs and tolerances below 5% are examples of what it misses.
 - No finding does not mean that the scorer is right.
+- Right answers get far fewer tries than wrong ones: 181 against 1,807 in the 60-second example. Right answers
+  that a scorer rejects are therefore tested less than wrong answers that it accepts.
 - Cases are drawn at random, so a small budget does not try every transformation for every format and kind.
   Name the format and the kind, or raise `--budget`.
 - Each defect hides others that need the same change. Fix one and run it again.
@@ -280,7 +282,8 @@ case with its completion, verdict and reason. `CommandScorer` runs a program as 
 ## Benchmark
 
 **gradequake does not find more defects than plain random combinations of its own transformations.** It draws
-them that way itself. A search with an order of its own was built and measured; it did not beat random, so it was
+them that way itself, so the last two rows of the table are equal by construction and gradequake's row is not
+independent evidence. A search with an order of its own was built and measured; it did not beat random, so it was
 removed. What gradequake adds to random drawing is the minimal cause, and that is not measured here.
 
 Scorer defects found with all of five seeds, with at most 1,000 scorer calls each:
@@ -291,13 +294,13 @@ Scorer defects found with all of five seeds, with at most 1,000 scorer calls eac
 | Single transformations | 21 | 148 | 54 |
 | Random combinations | 23 | 149 | 54 |
 | gradequake | 23 | 149 | 54 |
-| Ordered search, removed | not measured | 149 | 54 |
 
-There were no false alarms in 100 runs on 5 correct scorers. Knowing how answers are written gives most of
-the gain; combining changes adds two planted defects and next to nothing on the mutants. The planted defects
-were chosen by the author; the mutants were made by a program, and some of them cannot be found at all because
-they change nothing. Measured on 24 December 2026 on an Apple M5 with 16 GB of memory, macOS 27.0.1 and Python
-3.11.4. Method, medians and misses are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
+The ordered search found 149 and 54 of the mutants. There were no false alarms in 100 runs on 5 correct scorers.
+Knowing how answers are written gives most of the gain; combining changes adds two planted defects and next to
+nothing on the mutants. The planted defects were chosen by the author; the mutants were made by a program, and
+some of them cannot be found at all because they change nothing. Measured on 24 December 2026 on an Apple M5
+with 16 GB of memory, macOS 27.0.1 and Python 3.11.4. Method, medians and misses are in
+[docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Testing
 
