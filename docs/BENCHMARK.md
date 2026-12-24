@@ -9,15 +9,15 @@ uv run python benchmarks/run.py --seeds 5 --json benchmarks/results.json
 
 The numbers below are from 24 December 2026, on an Apple M5 with 16 GB of memory, macOS 27.0.1 and Python
 3.11.4, with seeds 0 to 4 and at most 1,000 scorer calls per run. That is half of the default budget. The counts
-do not depend on the speed of the machine. The parts were run one after another and joined in
-`benchmarks/results.json`; `--part` runs one part.
+do not depend on the speed of the machine. To keep each job short, the mutants were run in slices with the functions
+of `run.py`, and the slices were joined in `benchmarks/results.json`. The command above was not run in one go.
 
 ## Methods compared
 
 | Method | What it does |
 |---|---|
 | random values | The baseline: a random answer in the right format. Half of the numeric answers are the target. The verdict is known because the answer is compared with the target |
-| single transformations | Plain answers and each transformation on its own, on every target |
+| single transformations | Plain answers and each transformation on its own, in random order, each on a target that it fits. Until commit `1abe87a` the order was fixed and a target that did not fit was a lost turn; this baseline then found 127 mutants of `reference.py` instead of 148 |
 | random combinations | Zero to four transformations drawn at random, with no memory |
 | gradequake | The same random draws, but cases with a cause already found are left out |
 
@@ -60,23 +60,22 @@ all seeds; the methods find different sets, so compare calls with care.
 ## The search does not beat random
 
 Until the first failure, gradequake and random combinations are the same method, and their results are equal
-for every mutant and seed. This was not the plan. Three searches were compared with random combinations:
+for every mutant and seed. This was not the plan. Two other searches were compared with random combinations:
 
 | Search | Mutants of `reference.py` | Calls | Held-out mutants | Calls |
 |---|---|---|---|---|
 | random combinations | 149 (+1) | 10 | 54 (+1) | 1 |
 | combinations, singles and plain answers in turn (commit `1abe87a`) | 133 (+17) of 177 | 6 | 49 of 75 | 2 |
 | every change once before any repeats, target chosen to fit (commit `e9cfa7a`) | 149 (+1) | 6 | 54 | 2 |
-| random draws that never repeat a case (not committed) | 134 (+16) | 8 | 54 (+1) | 1 |
 
 - The first lost 15 mutants in the lines that read a thousands separator. That change needs a target of at
   least 1,000, came late in a fixed order, and was often not reached.
 - The second repaired this and needed fewer calls on the first set. It found no more, and on the held-out set
   it found one mutant fewer and needed more calls. That does not justify the extra code, so it was removed.
-- The third shows why plain random draws do well. Each answer format gets one turn per round. A repeated case
+- Plain random draws do well for a simple reason. Each answer format gets one turn per round. A repeated case
   is free, so a format with few different cases leaves its share of the budget to the others.
 
-The 177 and 75 in the first row are an older count. Mutants with the same description had overwritten each
+The 177 and 75 in the second row are an older count. Mutants with the same description had overwritten each
 other in the table; each one now has its own name, and identical programs are counted once.
 
 ## What this shows, and what not

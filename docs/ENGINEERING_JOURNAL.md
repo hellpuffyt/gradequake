@@ -103,6 +103,9 @@ seed. The formats take turns, and a repeat ends the turn for free, so a format w
 leaves its budget to the others. Skipping repeats took that away. It was noticed only because the assumption "this is
 the same as the baseline" was checked for every mutant and seed. The default now gives equal results for all of them.
 
+The baseline of single transformations gained from the same work. Shuffled, and with a target that fits, it finds 148
+mutants instead of 127. So most of what combinations seemed to add on that set came from a weak baseline.
+
 What remains is plain: gradequake does not find more defects than random combinations of its transformations. Its use is
 in the transformations with known verdicts and in the minimal cause.
 
@@ -154,11 +157,9 @@ other in the table, so 177 and 75 were counted instead of 178 and 81.
 ## Evidence
 
 Output of the checks on 24 December 2026, after the last change to the code. The four test files were run one
-after another, with 73, 81, 30 and 32 tests. Python 3.11:
+after another; all 73, 81, 30 and 32 tests passed, 216 in total. Coverage on Python 3.11, and the other checks:
 
 ```text
-216 passed
-
 Name                           Stmts   Miss Branch BrPart  Cover
 ----------------------------------------------------------------
 src/gradequake/__init__.py         6      0      0      0   100%
